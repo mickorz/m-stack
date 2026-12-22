@@ -1,0 +1,23 @@
+{
+  "name": "m-stack",
+  "version": "0.1.0",
+  "private": true,
+  "description": "个人公共技术基础设施 Monorepo：AI Runtime / Knowledge / Automation / Game Development 公共包唯一维护源",
+  "type": "module",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "build": "npm run build -w @pi-agentic-workflow/core && npm run build -w @pi-durable-bot/workflow-client",
+    "test": "npm run build && node --test \"tests/*.test.mjs\"",
+    "verify": "npm run build && node --test \"tests/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}
