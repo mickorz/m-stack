@@ -5,6 +5,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 const { join } = path;
@@ -32,7 +33,17 @@ await writeFile(path.join(scriptDir, "instant.workflow.js"), [
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const port = 38000 + Math.floor(Math.random() * 1000);
-const repoRoot = path.resolve(import.meta.dirname, "../../..");
+// 宿主集成测试：以执行时 cwd 向上探测宿主仓库（含 server.mjs），
+// SDK 源码在 m-stack 后测试继续由宿主仓库（pi-durable-assistant）执行；探测不到时回退旧推导。
+const repoRoot = (() => {
+	let dir = process.cwd();
+	for (; !existsSync(path.join(dir, "server.mjs")); ) {
+		const parent = path.dirname(dir);
+		if (parent === dir) return path.resolve(import.meta.dirname, "../../..");
+		dir = parent;
+	}
+	return dir;
+})();
 const child = spawn(process.execPath, ["server.mjs"], {
 	cwd: repoRoot,
 	env: {

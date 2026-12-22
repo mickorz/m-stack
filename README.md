@@ -42,7 +42,7 @@ npm pack -w @pi-durable-bot/workflow-client
 - [x] M0 双仓库依赖审计（docs/M0-双仓库依赖审计.md）
 - [x] M1 Monorepo 骨架
 - [x] M2 三个核心 Package 迁移
-- [ ] M3 原有宿主切换依赖
+- [x] M3 原有宿主切换依赖（paw `59c3761` / pda `4dab166`）
 - [ ] M4 mstack 本地联调工具
 - [ ] M5 版本管理与统一分发
 - [ ] M6 跨项目安装及开发验证
