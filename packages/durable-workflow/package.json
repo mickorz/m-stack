@@ -12,9 +12,16 @@
     ".": "./src/index.mjs",
     "./production": "./src/workflow/production.mjs",
     "./persistence": "./src/workflow/durable-persistence.mjs",
+    "./durable-runner": "./src/workflow/durable-runner.mjs",
     "./subagent-tools": "./src/workflow/subagent-tools.mjs",
     "./work-task": "./src/agent-execution/work-task.mjs",
     "./permissions": "./src/agent-execution/permissions.mjs",
+    "./dispatch": "./src/agent-execution/dispatch.mjs",
+    "./policy": "./src/agent-execution/policy.mjs",
+    "./reports": "./src/agent-execution/reports.mjs",
+    "./runner": "./src/agent-execution/runner.mjs",
+    "./tools-extension": "./src/agent-execution/tools-extension.mjs",
+    "./types": "./src/agent-execution/types.mjs",
     "./project-skills": "./src/project-skills.mjs"
   },
   "dependencies": {
