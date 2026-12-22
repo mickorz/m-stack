@@ -1,0 +1,13 @@
+{
+  "name": "mstack",
+  "version": "0.1.0",
+  "description": "m-stack 本地联调工具：公共包状态诊断与宿主项目本地源码挂载（link 与 unlink）",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "mstack": "./bin.mjs"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}
