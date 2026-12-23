@@ -303,13 +303,22 @@ function cmdUnlink(query, opts = {}) {
 
 function cmdBuild(query) {
 	if (!query) {
-		// 全量构建: workflow-core 为依赖根（storage-jsonl 等引用其 dist 类型）必须先行，其余按扫描序
+		// 全量构建: workflow-core 为依赖根（storage-jsonl 等引用其 dist 类型）必须先行，其余按扫描序；
+		// 任一包失败立即中止并传播非零退出码（防止 CI 假绿）
 		const core = findPkg("core");
-		if (core?.manifest.scripts?.build) npm(["run", "build", "-w", core.manifest.name]);
+		if (core?.manifest.scripts?.build && npm(["run", "build", "-w", core.manifest.name]) !== 0) {
+			console.error(`构建失败: ${core.manifest.name}`);
+			process.exitCode = 1;
+			return;
+		}
 		for (const p of listPkgs()) {
 			if (!p.manifest.scripts?.build || p.manifest.name === core?.manifest.name) continue;
 			console.log(`构建 ${p.manifest.name}`);
-			npm(["run", "build", "-w", p.manifest.name]);
+			if (npm(["run", "build", "-w", p.manifest.name]) !== 0) {
+				console.error(`构建失败: ${p.manifest.name}`);
+				process.exitCode = 1;
+				return;
+			}
 		}
 		return;
 	}

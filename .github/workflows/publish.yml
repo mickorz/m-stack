@@ -64,11 +64,15 @@ jobs:
             *) echo "非法发布目标: $PUBLISH_TARGET"; exit 1;;
           esac
           for p in $PKGS; do
+            # 目录名映射: workflow-core 的目录为 core, 其余同名
+            DIR="$p"; [ "$p" = "workflow-core" ] && DIR="core"
+            VERSION=$(node -p "JSON.parse(require('fs').readFileSync('packages/$DIR/package.json','utf8')).version")
             if ! npm publish -w "@mickorz/$p"; then
-              if npm view "@mickorz/$p" version >/dev/null 2>&1; then
-                echo "::warning::$p 版本已存在, 跳过"
+              # 仅当「目标版本」已发布时才允许跳过；包存在但目标版本不存在 = 真失败，必须中止
+              if npm view "@mickorz/$p@$VERSION" version >/dev/null 2>&1; then
+                echo "::warning::$p@$VERSION 已发布, 跳过"
               else
-                echo "::error::$p 发布失败"
+                echo "::error::$p 发布失败（目标版本 $VERSION 不在 registry）"
                 exit 1
               fi
             fi
