@@ -12,6 +12,8 @@
 | `@mickorz/file-watch` | packages/file-watch | 0.1.0 | 文件监控：事件与快照双层检测、防抖、冷却期、状态 checkpoint |
 | `@mickorz/pm-service` | packages/pm-service | 0.1.0 | PM2 服务生命周期管理：守护进程、日志滚动、登录自启（需外部 PM2 CLI） |
 | `@mickorz/storage-jsonl` | packages/storage-jsonl | 0.1.0 | WorkflowPersistence 的 JSONL 实现：状态迁移、Journal 回放、事件序列 |
+| `@mickorz/pi-adapter` | packages/pi-adapter | 0.1.0 | Pi Agent 会话执行适配器：独立会话、工具权限、模型解析、Token 统计（pin pi-coding-agent 1.3.0 / pi-ai 1.4.0） |
+| `@mickorz/channel` | packages/channel | 0.1.0 | 消息渠道接入：Gateway、意图路由、任务分发、通知 Outbox、审计日志（微信桥接由宿主注入） |
 
 ## 安装（业务项目）
 
@@ -75,4 +77,6 @@ M3 起宿主（pi-agentic-workflow / pi-durable-bot）仅作为消费方引用�
 - [x] M3 原有宿主切换依赖（paw `59c3761` / pda `4dab166`）
 - [x] M4 mstack 本地联调工具
 - [x] M5 版本管理与统一分发（@mickorz 三包已发布 GitHub Packages, CI 验证独立安装）
-- [ ] M6 跨项目安装及开发验证
+- [x] M6 跨项目安装及开发验证（GameStudio 已接入）
+- [x] Batch A: file-watch / pm-service / storage-jsonl 入仓发布
+- [x] Batch B: pi-adapter / channel 入仓发布（八组件冻结）
