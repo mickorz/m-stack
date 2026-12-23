@@ -58,11 +58,15 @@ jobs:
         run: |
           # 输入经环境变量传递（不直接插入脚本），并做白名单校验，杜绝脚本注入；
           # 版本已存在（409）视为跳过，其余错误中止
-          case "$PUBLISH_TARGET" in
-            all) PKGS="workflow-core durable-workflow workflow-client file-watch pm-service storage-jsonl";;
-            workflow-core|durable-workflow|workflow-client|file-watch|pm-service|storage-jsonl) PKGS="$PUBLISH_TARGET";;
-            *) echo "非法发布目标: $PUBLISH_TARGET"; exit 1;;
-          esac
+          # all = 动态枚举 packages/ 全部包（新包入仓自动纳入, 消除列表硬编码漂移）; 单发走白名单
+          if [ "$PUBLISH_TARGET" = "all" ]; then
+            PKGS=$(node -e "const fs=require('fs');console.log(fs.readdirSync('packages').filter(d=>fs.existsSync('packages/'+d+'/package.json')).map(d=>JSON.parse(fs.readFileSync('packages/'+d+'/package.json')).name.replace('@mickorz/','')).join(' '))")
+          else
+            case "$PUBLISH_TARGET" in
+              workflow-core|durable-workflow|workflow-client|file-watch|pm-service|storage-jsonl|pi-adapter|channel) PKGS="$PUBLISH_TARGET";;
+              *) echo "非法发布目标: $PUBLISH_TARGET"; exit 1;;
+            esac
+          fi
           for p in $PKGS; do
             # 目录名映射: workflow-core 的目录为 core, 其余同名
             DIR="$p"; [ "$p" = "workflow-core" ] && DIR="core"
