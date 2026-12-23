@@ -303,7 +303,14 @@ function cmdUnlink(query, opts = {}) {
 
 function cmdBuild(query) {
 	if (!query) {
-		process.exitCode = npm(["run", "build"]);
+		// 全量构建: workflow-core 为依赖根（storage-jsonl 等引用其 dist 类型）必须先行，其余按扫描序
+		const core = findPkg("core");
+		if (core?.manifest.scripts?.build) npm(["run", "build", "-w", core.manifest.name]);
+		for (const p of listPkgs()) {
+			if (!p.manifest.scripts?.build || p.manifest.name === core?.manifest.name) continue;
+			console.log(`构建 ${p.manifest.name}`);
+			npm(["run", "build", "-w", p.manifest.name]);
+		}
 		return;
 	}
 	const pkg = findPkg(query);
