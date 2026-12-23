@@ -13,6 +13,9 @@ on:
           - workflow-core
           - durable-workflow
           - workflow-client
+          - file-watch
+          - pm-service
+          - storage-jsonl
 
 jobs:
   guard:
@@ -55,8 +58,8 @@ jobs:
         run: |
           # 输入经环境变量传递（不直接插入脚本），并做白名单校验，杜绝脚本注入
           case "$PUBLISH_TARGET" in
-            all) PKGS="workflow-core durable-workflow workflow-client";;
-            workflow-core|durable-workflow|workflow-client) PKGS="$PUBLISH_TARGET";;
+            all) PKGS="workflow-core durable-workflow workflow-client file-watch pm-service storage-jsonl";;
+            workflow-core|durable-workflow|workflow-client|file-watch|pm-service|storage-jsonl) PKGS="$PUBLISH_TARGET";;
             *) echo "非法发布目标: $PUBLISH_TARGET"; exit 1;;
           esac
           for p in $PKGS; do
