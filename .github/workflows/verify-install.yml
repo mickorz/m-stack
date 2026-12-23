@@ -4,14 +4,28 @@ on:
   workflow_dispatch: {}
 
 jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.pkgs.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pkgs
+        run: |
+          LIST=$(node scripts/topo-packages.mjs)
+          JSON=$(node -e "console.log(JSON.stringify('$LIST'.split(' ')))")
+          echo "matrix=$JSON" >> "$GITHUB_OUTPUT"
+
   install:
+    needs: discover
     runs-on: ubuntu-latest
     permissions:
       packages: read
     strategy:
       matrix:
-        pkg: [workflow-client, durable-workflow, workflow-core, file-watch, pm-service, storage-jsonl, pi-adapter, channel]
+        pkg: ${{ fromJSON(needs.discover.outputs.matrix) }}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -20,10 +34,20 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: 全新目录独立安装（不依赖 m-stack 源码目录）
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p "$RUNNER_TEMP/itest" && cd "$RUNNER_TEMP/itest"
           npm init -y
           npm install "@mickorz/${{ matrix.pkg }}"
+      - name: 确切版本校验（安装版本必须等于源 manifest 版本）
+        run: |
+          cd "$RUNNER_TEMP/itest"
+          DIR="${{ matrix.pkg }}"; [ "${{ matrix.pkg }}" = "workflow-core" ] && DIR="core"
+          WANT=$(node -p "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).version" "$GITHUB_WORKSPACE/packages/$DIR/package.json")
+          GOT=$(node -p "JSON.parse(require('fs').readFileSync('node_modules/@mickorz/${{ matrix.pkg }}/package.json','utf8')).version")
+          echo "期望 $WANT, 实装 $GOT"
+          [ "$WANT" = "$GOT" ] || { echo "版本不一致: 期望 $WANT 实装 $GOT"; exit 1; }
       - name: import 与导出验证
         run: |
           cd "$RUNNER_TEMP/itest"
