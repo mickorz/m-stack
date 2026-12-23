@@ -7,7 +7,7 @@ import { SubagentAgentTools } from "./subagent-tools.mjs";
 import { createAgentExecutionPolicy, invocationKeyOf, resolveArtifactPath } from "../agent-execution/policy.mjs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { WorkflowError, WorkflowErrorCode } from "@pi-agentic-workflow/core";
+import { WorkflowError, WorkflowErrorCode } from "@mickorz/workflow-core";
 
 export { setArtifactReader };
 

@@ -1,0 +1,55 @@
+name: publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "发布目标: all | workflow-core | durable-workflow | workflow-client"
+        required: true
+        default: all
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 安装与构建
+        run: |
+          npm ci
+          npm run build
+      - name: 拒绝生产包中的本地路径依赖并校验发布配置
+        run: node tools/mstack-cli/bin.mjs publish --check-only
+      - name: 冒烟验收
+        run: node --test "tests/*.test.mjs"
+
+  publish:
+    needs: guard
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+          scope: "@mickorz"
+      - name: 安装与构建
+        run: |
+          npm ci
+          npm run build
+      - name: 按拓扑序发布
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          case "${{ github.event.inputs.package }}" in
+            all) PKGS="workflow-core durable-workflow workflow-client";;
+            *) PKGS="${{ github.event.inputs.package }}";;
+          esac
+          for p in $PKGS; do
+            npm publish -w "@mickorz/$p"
+          done

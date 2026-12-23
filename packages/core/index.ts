@@ -1,5 +1,5 @@
 /**
- * @pi-agentic-workflow/core —— 工作流执行内核公共 API（Batch 1：源码重导出形态）
+ * @mickorz/workflow-core —— 工作流执行内核公共 API（Batch 1：源码重导出形态）
  *
  * 物理形态说明：本包当前以重导出方式指向 monorepo 根 src/ 的 core 模块（Batch 1 验证包边界）；
  * Batch 2 宿主收口时物理搬迁为独立 src 树（import 改写为包内相对路径）。

@@ -1,4 +1,4 @@
-/** @pi-durable-bot/workflow-client 公共入口。 */
+/** @mickorz/workflow-client 公共入口。 */
 export { WorkflowClient } from "./client.js";
 export { watchEvents, waitForCompletion } from "./polling.js";
 export { AbortedError, WaitForTimeoutError, WorkflowApiError } from "./errors.js";

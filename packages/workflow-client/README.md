@@ -1,4 +1,4 @@
-# @pi-durable-bot/workflow-client
+# @mickorz/workflow-client
 
 统一持久化执行底座的 TypeScript 远程客户端。**只负责 HTTP 调用与轮询，不承担任何 Workflow 执行逻辑**，不依赖 Durable、Workflow Core、SQLite 等运行时库。
 
@@ -14,7 +14,7 @@ npm i E:/WorkProjects/m-stack/packages/workflow-client
 ## 快速上手
 
 ```ts
-import { WorkflowClient, waitForCompletion, watchEvents } from "@pi-durable-bot/workflow-client";
+import { WorkflowClient, waitForCompletion, watchEvents } from "@mickorz/workflow-client";
 
 const client = new WorkflowClient({
   baseUrl: "http://127.0.0.1:3000",

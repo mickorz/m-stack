@@ -7,7 +7,7 @@ import { realpathSync } from "node:fs";
 import { pathToFileURL, fileURLToPath } from "node:url";
 
 test("core 包入口可导入且导出 WorkflowEngine", async () => {
-	const core = await import("@pi-agentic-workflow/core");
+	const core = await import("@mickorz/workflow-core");
 	assert.ok(Object.keys(core).length > 0, "core 导出为空");
 	assert.ok(
 		Object.keys(core).some((k) => /Engine|create|run/i.test(k)),
@@ -17,20 +17,20 @@ test("core 包入口可导入且导出 WorkflowEngine", async () => {
 
 test("durable-workflow 公共 exports 全部可解析", async () => {
 	const entries = [
-		"@pi-durable-bot/durable-workflow",
-		"@pi-durable-bot/durable-workflow/production",
-		"@pi-durable-bot/durable-workflow/persistence",
-		"@pi-durable-bot/durable-workflow/durable-runner",
-		"@pi-durable-bot/durable-workflow/subagent-tools",
-		"@pi-durable-bot/durable-workflow/work-task",
-		"@pi-durable-bot/durable-workflow/permissions",
-		"@pi-durable-bot/durable-workflow/dispatch",
-		"@pi-durable-bot/durable-workflow/policy",
-		"@pi-durable-bot/durable-workflow/reports",
-		"@pi-durable-bot/durable-workflow/runner",
-		"@pi-durable-bot/durable-workflow/tools-extension",
-		"@pi-durable-bot/durable-workflow/types",
-		"@pi-durable-bot/durable-workflow/project-skills",
+		"@mickorz/durable-workflow",
+		"@mickorz/durable-workflow/production",
+		"@mickorz/durable-workflow/persistence",
+		"@mickorz/durable-workflow/durable-runner",
+		"@mickorz/durable-workflow/subagent-tools",
+		"@mickorz/durable-workflow/work-task",
+		"@mickorz/durable-workflow/permissions",
+		"@mickorz/durable-workflow/dispatch",
+		"@mickorz/durable-workflow/policy",
+		"@mickorz/durable-workflow/reports",
+		"@mickorz/durable-workflow/runner",
+		"@mickorz/durable-workflow/tools-extension",
+		"@mickorz/durable-workflow/types",
+		"@mickorz/durable-workflow/project-skills",
 	];
 	for (const entry of entries) {
 		const mod = await import(entry);
@@ -39,7 +39,7 @@ test("durable-workflow 公共 exports 全部可解析", async () => {
 });
 
 test("durable-workflow 内部对 core 的 workspace 解析生效", async () => {
-	const coreUrl = import.meta.resolve("@pi-agentic-workflow/core");
+	const coreUrl = import.meta.resolve("@mickorz/workflow-core");
 	assert.ok(
 		coreUrl.includes("m-stack"),
 		`core 未解析到 m-stack 内部，实际: ${coreUrl}`
@@ -49,10 +49,10 @@ test("durable-workflow 内部对 core 的 workspace 解析生效", async () => {
 test("单实例：包内视角与根视角解析到同一个 core 真实路径", () => {
 	// 以 durable-workflow 入口文件为基准解析（模拟包内部依赖视角），与根视角比对 realpath，
 	// 防止跨仓库 file 链接重新引入双实例 registry（同一模块被两份物理拷贝加载）。
-	const rootView = fileURLToPath(import.meta.resolve("@pi-agentic-workflow/core"));
-	const prodUrl = import.meta.resolve("@pi-durable-bot/durable-workflow/production");
+	const rootView = fileURLToPath(import.meta.resolve("@mickorz/workflow-core"));
+	const prodUrl = import.meta.resolve("@mickorz/durable-workflow/production");
 	const requireFromProd = createRequire(pathToFileURL(fileURLToPath(prodUrl)));
-	const pkgView = requireFromProd.resolve("@pi-agentic-workflow/core");
+	const pkgView = requireFromProd.resolve("@mickorz/workflow-core");
 	assert.equal(
 		realpathSync(pkgView),
 		realpathSync(rootView),
@@ -61,6 +61,6 @@ test("单实例：包内视角与根视角解析到同一个 core 真实路径",
 });
 
 test("workflow-client 构建产物可导入且导出客户端", async () => {
-	const client = await import("@pi-durable-bot/workflow-client");
+	const client = await import("@mickorz/workflow-client");
 	assert.ok(Object.keys(client).length > 0, "workflow-client 导出为空");
 });

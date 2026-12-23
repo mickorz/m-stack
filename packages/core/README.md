@@ -1,4 +1,4 @@
-# @pi-agentic-workflow/core
+# @mickorz/workflow-core
 
 独立 TypeScript 工作流执行内核：把一个任务声明变成跨隔离子 Agent 分发、确定性门禁、AI 对抗审查、人工审批、可中断恢复的编排执行。**宿主无关**——不绑定任何 Agent SDK / LLM 网关 / 存储介质 / 命令执行环境。
 
@@ -19,7 +19,7 @@
 ## 安装
 
 ```bash
-npm install @pi-agentic-workflow/core
+npm install @mickorz/workflow-core
 ```
 
 要求 Node >= 22。唯一运行时依赖：acorn（DSL 解析）。
@@ -31,7 +31,7 @@ import {
   runWorkflow,
   type AgentSessionRunner,
   type WorkflowPersistence,
-} from "@pi-agentic-workflow/core"
+} from "@mickorz/workflow-core"
 
 // 1) Agent 注入：实现 AgentSessionRunner（示例：任意 LLM 网关）
 const agent: AgentSessionRunner = {

@@ -1,7 +1,6 @@
 {
-  "name": "@pi-durable-bot/durable-workflow",
+  "name": "@mickorz/durable-workflow",
   "version": "0.2.0",
-  "private": true,
   "description": "统一持久化执行底座运行时包：Agent 持久化执行（派发/权限/取消）+ Workflow Core 集成（持久化/恢复/运行时管理）",
   "type": "module",
   "engines": {
@@ -27,6 +26,9 @@
   "dependencies": {
     "@earendil-works/pi-durable": "1.8.0",
     "@earendil-works/pi-schema": "1.8.0",
-    "@pi-agentic-workflow/core": "0.1.0"
+    "@mickorz/workflow-core": "0.1.0"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
   }
 }

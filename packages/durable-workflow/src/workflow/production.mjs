@@ -3,7 +3,7 @@
 // RunContext = 每个 Workflow Run 独立（RunContext 通过 persistence.activeRunId 由真实运行实例传递，禁止全局 latestRunId 推导）。
 // 启动原子性（评审 T1）：startRunAtomic 单 commit 完成「requestId 查重 → run manifest → 请求映射」；engine.start 采纳既有 runId。
 // 脚本安全（评审 T7 附带）：脚本路径必须落在授权的 workflows 目录内。
-import { createWorkflowEngine, hashContent } from "@pi-agentic-workflow/core";
+import { createWorkflowEngine, hashContent } from "@mickorz/workflow-core";
 import { DispatchDoc } from "../agent-execution/dispatch.mjs";
 import { DurableWorkflowPersistence, PersistenceConflictError } from "./durable-persistence.mjs";
 // P5.2.1（评审 T2）：生产使用 P3 Workflow Adapter（lib/workflow/durable-runner.mjs）对接 Workflow Core，

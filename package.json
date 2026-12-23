@@ -13,7 +13,7 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "build": "npm run build -w @pi-agentic-workflow/core && npm run build -w @pi-durable-bot/workflow-client",
+    "build": "npm run build -w @mickorz/workflow-core && npm run build -w @mickorz/workflow-client",
     "test": "npm run build && node --test \"tests/*.test.mjs\"",
     "verify": "npm run build && node --test \"tests/*.test.mjs\""
   },
