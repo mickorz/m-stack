@@ -17,6 +17,8 @@ jobs:
           node-version: 22
           registry-url: https://npm.pkg.github.com
           scope: "@mickorz"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: 全新目录独立安装（不依赖 m-stack 源码目录）
         run: |
           mkdir -p "$RUNNER_TEMP/itest" && cd "$RUNNER_TEMP/itest"
