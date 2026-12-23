@@ -1,0 +1,41 @@
+name: verify-install
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+    strategy:
+      matrix:
+        pkg: [workflow-client, durable-workflow, workflow-core]
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+          scope: "@mickorz"
+      - name: 全新目录独立安装（不依赖 m-stack 源码目录）
+        run: |
+          mkdir -p "$RUNNER_TEMP/itest" && cd "$RUNNER_TEMP/itest"
+          npm init -y
+          npm install "@mickorz/${{ matrix.pkg }}"
+      - name: import 与导出验证
+        run: |
+          cd "$RUNNER_TEMP/itest"
+          node --input-type=module -e "
+            const m = await import('@mickorz/${{ matrix.pkg }}');
+            console.log('@mickorz/${{ matrix.pkg }} 导出符号数:', Object.keys(m).length);
+            if (!Object.keys(m).length) throw new Error('导出为空');
+          "
+      - name: 依赖解析验证（无跨仓库 file 依赖）
+        run: |
+          cd "$RUNNER_TEMP/itest"
+          node -e "
+            const lock = require('./package-lock.json');
+            const bad = Object.entries(lock.packages || {}).filter(([k, v]) => /^(file:|link:)/.test(v.resolved ?? '') || v.link);
+            if (bad.length) { console.error('发现本地路径依赖:', JSON.stringify(bad)); process.exit(1); }
+            console.log('依赖解析干净, 全部来自 registry');
+          "
