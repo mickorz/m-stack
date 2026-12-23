@@ -9,6 +9,9 @@
 | `@mickorz/workflow-core` | packages/core | 0.1.0 | Workflow 执行内核：DSL 原语、调度器、注入缝合点、checkpoint、事件。Host-agnostic |
 | `@mickorz/durable-workflow` | packages/durable-workflow | 0.2.0 | 统一持久化执行底座运行时：Agent 持久化执行 + Workflow Core 集成 |
 | `@mickorz/workflow-client` | packages/workflow-client | 0.1.0 | TypeScript 远程客户端 SDK：只负责 HTTP 调用与轮询，零运行时依赖 |
+| `@mickorz/file-watch` | packages/file-watch | 0.1.0 | 文件监控：事件与快照双层检测、防抖、冷却期、状态 checkpoint |
+| `@mickorz/pm-service` | packages/pm-service | 0.1.0 | PM2 服务生命周期管理：守护进程、日志滚动、登录自启（需外部 PM2 CLI） |
+| `@mickorz/storage-jsonl` | packages/storage-jsonl | 0.1.0 | WorkflowPersistence 的 JSONL 实现：状态迁移、Journal 回放、事件序列 |
 
 ## 安装（业务项目）
 
