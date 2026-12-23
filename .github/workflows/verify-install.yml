@@ -10,7 +10,7 @@ jobs:
       packages: read
     strategy:
       matrix:
-        pkg: [workflow-client, durable-workflow, workflow-core, file-watch, pm-service, storage-jsonl]
+        pkg: [workflow-client, durable-workflow, workflow-core, file-watch, pm-service, storage-jsonl, pi-adapter, channel]
     steps:
       - uses: actions/setup-node@v4
         with:
