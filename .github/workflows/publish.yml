@@ -4,9 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       package:
-        description: "发布目标: all | workflow-core | durable-workflow | workflow-client"
+        description: "发布目标（白名单下拉，API 直调亦会被 case 白名单拦截）"
+        type: choice
         required: true
         default: all
+        options:
+          - all
+          - workflow-core
+          - durable-workflow
+          - workflow-client
 
 jobs:
   guard:
@@ -45,10 +51,13 @@ jobs:
       - name: 按拓扑序发布
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLISH_TARGET: ${{ github.event.inputs.package }}
         run: |
-          case "${{ github.event.inputs.package }}" in
+          # 输入经环境变量传递（不直接插入脚本），并做白名单校验，杜绝脚本注入
+          case "$PUBLISH_TARGET" in
             all) PKGS="workflow-core durable-workflow workflow-client";;
-            *) PKGS="${{ github.event.inputs.package }}";;
+            workflow-core|durable-workflow|workflow-client) PKGS="$PUBLISH_TARGET";;
+            *) echo "非法发布目标: $PUBLISH_TARGET"; exit 1;;
           esac
           for p in $PKGS; do
             npm publish -w "@mickorz/$p"
