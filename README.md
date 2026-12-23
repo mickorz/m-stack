@@ -71,5 +71,5 @@ M3 起宿主（pi-agentic-workflow / pi-durable-bot）仅作为消费方引用�
 - [x] M2 三个核心 Package 迁移
 - [x] M3 原有宿主切换依赖（paw `59c3761` / pda `4dab166`）
 - [x] M4 mstack 本地联调工具
-- [ ] M5 版本管理与统一分发
+- [x] M5 版本管理与统一分发（@mickorz 三包已发布 GitHub Packages, CI 验证独立安装）
 - [ ] M6 跨项目安装及开发验证
