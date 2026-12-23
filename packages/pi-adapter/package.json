@@ -1,6 +1,6 @@
 {
   "name": "@mickorz/pi-adapter",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Pi coding agent adapter for @mickorz/workflow-core's AgentSessionRunner: session isolation, tool profiles (explore/general), model resolution, usage tracking",
   "type": "module",
   "license": "MIT",
@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@mickorz/workflow-core": "^0.1.0",
-    "@earendil-works/pi-coding-agent": "^1.2.0",
-    "@earendil-works/pi-ai": "^1.4.0"
+    "@earendil-works/pi-coding-agent": "1.3.0",
+    "@earendil-works/pi-ai": "1.4.0"
   }
 }
