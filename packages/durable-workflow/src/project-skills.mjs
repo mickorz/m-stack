@@ -10,7 +10,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { arr, bool, lit, num, obj, opt, str, union } from "@earendil-works/pi-schema";
 import { defineExtension, defineTool } from "@earendil-works/pi-durable";
 
-const text = (value) => ({ content: [{ type: "text", text: value }] });
+const text = (value) => ({ output: [{ type: "text", text: value }] });
 
 // ---- 失败日志：工具抛错时追加记录，供事后复盘分类（安全拦截 / 用法错误 / 工具缺口）；不改变抛错语义 ----
 const failureLogPath = () => join(process.env.DATA_DIR || "./data", "tool-failures.jsonl");
@@ -155,14 +155,15 @@ async function listUnder(root, allowSymlinkDirs) {
 }
 
 // ---- 根目录解析（每次调用时读取，便于测试注入） ----
-function skillsRoot() {
-	const root = process.env.SKILLS_ROOT || resolve(import.meta.dirname, "..", "skills");
-	if (!existsSync(root)) throw new Error("skills 目录不存在（检查 junction 或 SKILLS_ROOT）");
+function skillsRoot(api) {
+	const root = process.env.SKILLS_ROOT
+		|| (api?.env?.cwd ? join(api.env.cwd, ".opencode", "skills") : resolve(import.meta.dirname, "..", "skills"));
+	if (!existsSync(root)) throw new Error("skills 目录不存在（检查 junction 或 SKILLS_ROOT）：" + root);
 	return resolve(root);
 }
 
-function workspaceRoot() {
-	const root = process.env.WORKSPACE_ROOT;
+function workspaceRoot(api) {
+	const root = api?.env?.cwd || process.env.WORKSPACE_ROOT;
 	if (!root || !existsSync(root)) return null;
 	return resolve(root);
 }
@@ -185,8 +186,8 @@ const listProjectSkills = defineTool({
 	description: "列出 skills 目录下所有 OpenCode 技能文件（含每个 SKILL.md 的 name 和 description）",
 	parameters: obj({}),
 	replay: "safe",
-	execute: async () => {
-		const root = skillsRoot();
+	execute: async (_args, api) => {
+		const root = skillsRoot(api);
 		const { files, truncated } = await listUnder(root, true);
 		const lines = [];
 		for (const rel of files) {
@@ -204,8 +205,8 @@ const readProjectSkill = defineTool({
 	description: "读取 skills 目录内的文件全文（SKILL.md 正文、references 参考文件等），传相对路径",
 	parameters: obj({ path: str({ description: "相对 skills 目录的路径，如 xspec-structure-diff/1-diff-baseline-skill/SKILL.md" }) }),
 	replay: "safe",
-	execute: async ({ path }) => {
-		const root = skillsRoot();
+	execute: async ({ path }, api) => {
+		const root = skillsRoot(api);
 		const { full, rel } = safeResolve(root, path);
 		const { header, content } = await readCapped(root, full);
 		return text(`文件：${rel}${header}\n\n${content}`);
@@ -220,8 +221,8 @@ const listWorkspaceFiles = defineTool({
 		dir: opt(str({ description: "相对工作区根的子目录，默认根目录" })),
 	}),
 	replay: "safe",
-	execute: async ({ dir }) => {
-		const root = workspaceRoot();
+	execute: async ({ dir }, api) => {
+		const root = workspaceRoot(api);
 		if (!root) return text("未配置 WORKSPACE_ROOT，工作区文件功能不可用");
 		const { full, rel } = safeResolve(root, dir || ".");
 		const { files, truncated } = await listUnder(full, false);
@@ -239,8 +240,8 @@ const readWorkspaceFile = defineTool({
 		line: opt(num({ description: "从第几行开始读，默认 1。读长文件被截断后，用截断提示里的 line 值续读" })),
 	}),
 	replay: "safe",
-	execute: async ({ path, line }) => {
-		const root = workspaceRoot();
+	execute: async ({ path, line }, api) => {
+		const root = workspaceRoot(api);
 		if (!root) return text("未配置 WORKSPACE_ROOT，工作区文件功能不可用");
 		const { full, rel } = safeResolve(root, path);
 		const { header, content } = await readCapped(root, full, line);
@@ -257,8 +258,8 @@ const writeWorkspaceFile = defineTool({
 	}),
 	// 覆盖写幂等：崩溃重放后用相同内容再写一遍，结果一致
 	replay: "safe",
-	execute: async ({ path, content }) => {
-		const root = workspaceRoot();
+	execute: async ({ path, content }, api) => {
+		const root = workspaceRoot(api);
 		if (!root) return text("未配置 WORKSPACE_ROOT，工作区文件功能不可用");
 		const { full, rel } = safeResolve(root, path);
 		const parts = rel.split("/");
@@ -300,9 +301,9 @@ const runProjectScript = defineTool({
 	}),
 	// 校验脚本是确定性覆盖写报告（写 xtemp 产物），重放幂等；硬超时兼作非常驻用途的兜底
 	replay: "safe",
-	execute: async ({ path, args, timeoutSeconds, scope }) => {
+	execute: async ({ path, args, timeoutSeconds, scope }, api) => {
 		const inWorkspace = scope === "workspace";
-		const root = inWorkspace ? workspaceRoot() : skillsRoot();
+		const root = inWorkspace ? workspaceRoot(api) : skillsRoot(api);
 		if (inWorkspace && !root) return text("未配置 WORKSPACE_ROOT，工作区脚本功能不可用");
 		const { full, rel } = safeResolve(root, path);
 		const parts = rel.split("/");
@@ -315,7 +316,7 @@ const runProjectScript = defineTool({
 		const interpreter = SCRIPT_INTERPRETERS[rel.slice(rel.lastIndexOf("."))];
 		if (!interpreter) throw new Error(`只允许运行 ${Object.keys(SCRIPT_INTERPRETERS).join(" 与 ")} 脚本`);
 		await ensureInsideReal(root, full);
-		const ws = workspaceRoot();
+		const ws = workspaceRoot(api);
 		const cwd = ws ?? root;
 		const timeoutMs = Math.min(Math.max(Math.trunc(Number(timeoutSeconds) || 60), 1), 300) * 1000;
 		const child = spawn(interpreter(), [full, ...(Array.isArray(args) ? args.map(String) : [])], {

@@ -19,7 +19,7 @@ function sepFor(root) {
 	return root.includes("\\") ? "\\" : "/";
 }
 
-const text = (value) => ({ content: [{ type: "text", text: value }] });
+const text = (value) => ({ output: [{ type: "text", text: value }] });
 
 /**
  * 构造绑定策略的子 Agent 工具扩展。
