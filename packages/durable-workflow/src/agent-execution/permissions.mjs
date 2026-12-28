@@ -166,30 +166,52 @@ async function assertRealInsideArtifactRoot(artifactRoot, realRoot, full) {
 	if (lst?.isSymbolicLink()) throw new Error("拒绝读写符号链接产物路径");
 }
 
-/** 构造完整执行策略：默认仅本任务产物目录可写，脚本与产物写互斥。P5.2.3-C1：invocationKey/attempt 必填（执行实例隔离）。 */
-export function createAgentExecutionPolicy({ workspaceId, workspaceRoot, runId, stepId, agentId, invocationKey, attempt, readablePaths = ["knowledge", "source", ".opencode/skills"], allowedScripts = [], networkEnabled = false, timeoutMs = 600000 }) {
-	assertIdentitySegment(runId, "runId");
-	assertIdentitySegment(stepId, "stepId");
+/** 超时默认值（毫秒）：保持历史 600 秒；上限 30 分钟（FGUI 单回合 25 分钟 + 余量） */
+export const EXEC_TIMEOUT_DEFAULT_MS = 600000;
+export const EXEC_TIMEOUT_MAX_MS = 1800000;
+
+/** 执行超时配置：EXEC_TIMEOUT_MS 环境变量（毫秒）；空取默认值，非法值直接报错。 */
+export function resolveExecTimeoutMs(raw = process.env.EXEC_TIMEOUT_MS) {
+	if (raw === undefined || raw === null || String(raw).trim() === "") return EXEC_TIMEOUT_DEFAULT_MS;
+	const value = Number(raw);
+	if (!Number.isFinite(value) || value <= 0) throw new Error(`EXEC_TIMEOUT_MS 必须是正数（毫秒）：${raw}`);
+	return Math.min(Math.trunc(value), EXEC_TIMEOUT_MAX_MS);
+}
+
+/** 构造完整执行策略：默认仅本任务产物目录可写，脚本与产物写互斥。P5.2.3-C1：invocationKey/attempt 必填（执行实例隔离）。
+ * 提供 taskId 时进入任务子目录模式：产物目录 = tasks/<taskId>，该目录同时加入可读前缀（tool-web 任务工作区布局）。 */
+export function createAgentExecutionPolicy({ workspaceId, workspaceRoot, runId, stepId, agentId, invocationKey, attempt, taskId, readablePaths = ["knowledge", "source", ".opencode/skills"], allowedScripts = [], networkEnabled = false, timeoutMs = resolveExecTimeoutMs() }) {
 	assertIdentitySegment(agentId, "agentId");
-	if (typeof invocationKey !== "string" || invocationKey.length === 0) {
-		throw new Error(`运行身份无效：invocationKey 不能为空（执行实例隔离，P5.2.3-C1）`);
-	}
-	// P5.3-C0b：invocationKey 格式验证（必须由 invocationKeyOf 生成的 12 位十六进制）
-	if (!/^[0-9a-f]{12}$/.test(invocationKey)) {
-		throw new Error(`运行身份无效：invocationKey 必须为 12 位十六进制（实际："${invocationKey}"）`);
-	}
-	if (Number.isInteger(attempt) === false || attempt < 1) {
-		throw new Error(`运行身份无效：attempt 必须为正整数（实际：${attempt}）`);
-	}
-	const artifactDir = artifactDirFor({ runId, stepId, invocationKey, attempt, agentId });
-	if (artifactDir.includes("//")) {
-		throw new Error(`运行身份无效：产物目录含空段（"${artifactDir}"）`);
+	let artifactDir;
+	if (taskId !== undefined) {
+		// 任务子目录模式：产物目录即任务目录，不再按 Workflow 运行身份分层
+		assertIdentitySegment(taskId, "taskId");
+		artifactDir = `tasks/${taskId}`;
+	} else {
+		assertIdentitySegment(runId, "runId");
+		assertIdentitySegment(stepId, "stepId");
+		if (typeof invocationKey !== "string" || invocationKey.length === 0) {
+			throw new Error(`运行身份无效：invocationKey 不能为空（执行实例隔离，P5.2.3-C1）`);
+		}
+		// P5.3-C0b：invocationKey 格式验证（必须由 invocationKeyOf 生成的 12 位十六进制）
+		if (!/^[0-9a-f]{12}$/.test(invocationKey)) {
+			throw new Error(`运行身份无效：invocationKey 必须为 12 位十六进制（实际："${invocationKey}"）`);
+		}
+		if (Number.isInteger(attempt) === false || attempt < 1) {
+			throw new Error(`运行身份无效：attempt 必须为正整数（实际："${attempt}"）`);
+		}
+		artifactDir = artifactDirFor({ runId, stepId, invocationKey, attempt, agentId });
+		if (artifactDir.includes("//")) {
+			throw new Error(`运行身份无效：产物目录含空段（"${artifactDir}"）`);
+		}
 	}
 	// 产物写入与脚本执行授权互斥：允许执行脚本的 Agent 不得同时拥有产物写权限——
 	// spawn 的脚本以 workspaceRoot 为 cwd 运行，若可同时写产物则可绕过写边界自我授权（P5.2.3-C2 互斥核实落地）
 	const effectiveAllowedTools = allowedScripts.length > 0
 		? ["read_workspace_file", "list_artifacts", "run_allowed_script"]
 		: ["read_workspace_file", "write_artifact", "list_artifacts", "run_allowed_script"];
+	const taskDir = taskId === undefined ? null : `tasks/${taskId}`;
+	const effectiveReadablePaths = taskDir !== null && !readablePaths.includes(taskDir) ? [...readablePaths, taskDir] : readablePaths;
 	return {
 		workspaceId,
 		workspaceRoot,
@@ -198,7 +220,8 @@ export function createAgentExecutionPolicy({ workspaceId, workspaceRoot, runId, 
 		agentId,
 		invocationKey,
 		attempt,
-		readablePaths,
+		...(taskId !== undefined ? { taskId } : {}),
+		readablePaths: effectiveReadablePaths,
 		writablePaths: [artifactDir],
 		allowedTools: effectiveAllowedTools,
 		allowedScripts,

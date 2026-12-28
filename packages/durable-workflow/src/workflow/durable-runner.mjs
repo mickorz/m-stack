@@ -4,7 +4,7 @@
 // 三层成功语义：整体 ok = Agent 成功 && Skill 成功（产物校验）；任何一层失败向上抛，不得丢弃。
 import { createDurableAgentSessionRunner as createInnerDurableRunner, setArtifactReader } from "../agent-execution/runner.mjs";
 import { SubagentAgentTools } from "./subagent-tools.mjs";
-import { createAgentExecutionPolicy, invocationKeyOf, resolveArtifactPath } from "../agent-execution/policy.mjs";
+import { createAgentExecutionPolicy, invocationKeyOf, resolveArtifactPath, resolveExecTimeoutMs } from "../agent-execution/policy.mjs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { WorkflowError, WorkflowErrorCode } from "@mickorz/workflow-core";
@@ -73,7 +73,7 @@ export function createDurableAgentSessionRunner(deps) {
 				agentId: stepId,
 				invocationKey,
 				attempt,
-				timeoutMs: 600000,
+				timeoutMs: resolveExecTimeoutMs(),
 			});
 			if (options.signal !== undefined) policy.cancelSignal = options.signal;
 
