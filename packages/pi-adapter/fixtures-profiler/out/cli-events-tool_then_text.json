@@ -1,0 +1,235 @@
+{
+  "scenario": "tool_then_text",
+  "wallMs": 585,
+  "eventCount": 31,
+  "eventOrder": [
+    "agent_start",
+    "turn_start",
+    "message_start",
+    "message_end",
+    "message_start",
+    "message_end",
+    "message_start",
+    "message_update",
+    "message_update",
+    "message_update",
+    "message_update",
+    "message_end",
+    "tool_execution_start",
+    "tool_execution_end",
+    "message_start",
+    "message_end",
+    "turn_end",
+    "turn_start",
+    "message_start",
+    "message_update",
+    "message_update",
+    "message_update",
+    "message_update",
+    "message_update",
+    "message_update",
+    "message_update",
+    "message_update",
+    "message_end",
+    "turn_end",
+    "agent_end",
+    "agent_settled"
+  ],
+  "events": [
+    {
+      "seq": 1,
+      "t": 1798527327151,
+      "type": "agent_start",
+      "agentKeys": [
+        "type"
+      ]
+    },
+    {
+      "seq": 2,
+      "t": 1798527327151,
+      "type": "turn_start"
+    },
+    {
+      "seq": 3,
+      "t": 1798527327151,
+      "type": "message_start"
+    },
+    {
+      "seq": 4,
+      "t": 1798527327151,
+      "type": "message_end"
+    },
+    {
+      "seq": 5,
+      "t": 1798527327152,
+      "type": "message_start"
+    },
+    {
+      "seq": 6,
+      "t": 1798527327152,
+      "type": "message_end"
+    },
+    {
+      "seq": 7,
+      "t": 1798527327512,
+      "type": "message_start"
+    },
+    {
+      "seq": 8,
+      "t": 1798527327514,
+      "type": "message_update"
+    },
+    {
+      "seq": 9,
+      "t": 1798527327514,
+      "type": "message_update"
+    },
+    {
+      "seq": 10,
+      "t": 1798527327520,
+      "type": "message_update"
+    },
+    {
+      "seq": 11,
+      "t": 1798527327553,
+      "type": "message_update"
+    },
+    {
+      "seq": 12,
+      "t": 1798527327554,
+      "type": "message_end"
+    },
+    {
+      "seq": 13,
+      "t": 1798527327562,
+      "type": "tool_execution_start",
+      "toolName": "fixture_read",
+      "toolCallId": "call_fixture_1"
+    },
+    {
+      "seq": 14,
+      "t": 1798527327564,
+      "type": "tool_execution_end",
+      "toolName": "fixture_read",
+      "toolCallId": "call_fixture_1"
+    },
+    {
+      "seq": 15,
+      "t": 1798527327564,
+      "type": "message_start"
+    },
+    {
+      "seq": 16,
+      "t": 1798527327564,
+      "type": "message_end"
+    },
+    {
+      "seq": 17,
+      "t": 1798527327569,
+      "type": "turn_end"
+    },
+    {
+      "seq": 18,
+      "t": 1798527327571,
+      "type": "turn_start"
+    },
+    {
+      "seq": 19,
+      "t": 1798527327631,
+      "type": "message_start"
+    },
+    {
+      "seq": 20,
+      "t": 1798527327646,
+      "type": "message_update"
+    },
+    {
+      "seq": 21,
+      "t": 1798527327646,
+      "type": "message_update"
+    },
+    {
+      "seq": 22,
+      "t": 1798527327662,
+      "type": "message_update"
+    },
+    {
+      "seq": 23,
+      "t": 1798527327677,
+      "type": "message_update"
+    },
+    {
+      "seq": 24,
+      "t": 1798527327677,
+      "type": "message_update"
+    },
+    {
+      "seq": 25,
+      "t": 1798527327695,
+      "type": "message_update"
+    },
+    {
+      "seq": 26,
+      "t": 1798527327724,
+      "type": "message_update"
+    },
+    {
+      "seq": 27,
+      "t": 1798527327724,
+      "type": "message_update"
+    },
+    {
+      "seq": 28,
+      "t": 1798527327724,
+      "type": "message_end"
+    },
+    {
+      "seq": 29,
+      "t": 1798527327729,
+      "type": "turn_end"
+    },
+    {
+      "seq": 30,
+      "t": 1798527327730,
+      "type": "agent_end",
+      "agentKeys": [
+        "type",
+        "messages",
+        "willRetry"
+      ]
+    },
+    {
+      "seq": 31,
+      "t": 1798527327732,
+      "type": "agent_settled"
+    }
+  ],
+  "serverRequests": [
+    {
+      "ts": 1798527327449,
+      "auth": "present",
+      "model": "fixture-model",
+      "msgCount": 2,
+      "tools": [
+        "read",
+        "bash",
+        "edit",
+        "write",
+        "fixture_read"
+      ]
+    },
+    {
+      "ts": 1798527327586,
+      "auth": "present",
+      "model": "fixture-model",
+      "msgCount": 4,
+      "tools": [
+        "read",
+        "bash",
+        "edit",
+        "write",
+        "fixture_read"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "generatedAt": "2026-12-29T07:17:16.409Z",
+  "rounds": 30,
+  "warmups": 5,
+  "raw": {
+    "E1-0": {
+      "label": "CLI SDK直跑 无extension",
+      "n": 30,
+      "min": 66.41,
+      "p50": 92.69,
+      "p95": 135.96,
+      "mean": 92.71
+    },
+    "E1-1": {
+      "label": "CLI + no-op extension",
+      "n": 30,
+      "min": 66.04,
+      "p50": 95.24,
+      "p95": 151,
+      "mean": 98.09
+    },
+    "E1-2": {
+      "label": "CLI + 内存collector extension",
+      "n": 30,
+      "min": 69.16,
+      "p50": 109.28,
+      "p95": 185.73,
+      "mean": 116.86
+    },
+    "E2-0": {
+      "label": "PiAgentAdapter封装 off",
+      "n": 30,
+      "min": 77.05,
+      "p50": 106.78,
+      "p95": 121.03,
+      "mean": 102.02
+    },
+    "E3-0": {
+      "label": "Durable telemetry内置no-op",
+      "n": 30,
+      "min": 30.59,
+      "p50": 47.46,
+      "p95": 74.06,
+      "mean": 50.69
+    },
+    "E3-1": {
+      "label": "Durable + NOOP_TELEMETRY_CONTEXT",
+      "n": 30,
+      "min": 31.38,
+      "p50": 47.65,
+      "p95": 88.56,
+      "mean": 52.57
+    },
+    "E3-2": {
+      "label": "Durable + InMemoryTelemetryContext",
+      "n": 30,
+      "min": 24.52,
+      "p50": 47.52,
+      "p95": 70,
+      "mean": 50.18
+    }
+  },
+  "derived": {
+    "extensionOverheadP50": 2.549999999999997,
+    "collectorOverheadP50": 16.590000000000003,
+    "adapterOverheadP50": 14.090000000000003,
+    "durableVsCliP50": -45.23,
+    "durableTelemetryNoopOverheadP50": 0.18999999999999773,
+    "durableTelemetryMemoryOverheadP50": 0.060000000000002274
+  }
+}

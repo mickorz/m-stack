@@ -1,0 +1,178 @@
+{
+  "wallMs": 420,
+  "extEventCount": 22,
+  "eventOrder": [
+    "turn_start",
+    "before_provider_headers",
+    "before_provider_request",
+    "after_provider_response",
+    "provider_stream_event",
+    "provider_stream_event",
+    "provider_stream_event",
+    "provider_stream_event",
+    "tool_execution_start",
+    "tool_execution_end",
+    "turn_end",
+    "turn_start",
+    "before_provider_headers",
+    "before_provider_request",
+    "after_provider_response",
+    "provider_stream_event",
+    "provider_stream_event",
+    "provider_stream_event",
+    "provider_stream_event",
+    "provider_stream_event",
+    "provider_stream_event",
+    "turn_end"
+  ],
+  "events": [
+    {
+      "seq": 1,
+      "t": 1798527388412,
+      "type": "turn_start"
+    },
+    {
+      "seq": 2,
+      "t": 1798527388419,
+      "type": "before_provider_headers",
+      "headerKeys": [
+        "authorization"
+      ]
+    },
+    {
+      "seq": 3,
+      "t": 1798527388553,
+      "type": "before_provider_request",
+      "model": "fixture-model",
+      "msgCount": 2,
+      "toolNames": [
+        "read",
+        "bash",
+        "edit",
+        "write",
+        "fixture_read"
+      ],
+      "stream": true
+    },
+    {
+      "seq": 4,
+      "t": 1798527388640,
+      "type": "after_provider_response",
+      "status": 200
+    },
+    {
+      "seq": 5,
+      "t": 1798527388642,
+      "type": "provider_stream_event",
+      "dataType": "chunk"
+    },
+    {
+      "seq": 6,
+      "t": 1798527388643,
+      "type": "provider_stream_event",
+      "dataType": "chunk"
+    },
+    {
+      "seq": 7,
+      "t": 1798527388649,
+      "type": "provider_stream_event",
+      "dataType": "chunk"
+    },
+    {
+      "seq": 8,
+      "t": 1798527388666,
+      "type": "provider_stream_event",
+      "dataType": "chunk"
+    },
+    {
+      "seq": 9,
+      "t": 1798527388686,
+      "type": "tool_execution_start"
+    },
+    {
+      "seq": 10,
+      "t": 1798527388688,
+      "type": "tool_execution_end"
+    },
+    {
+      "seq": 11,
+      "t": 1798527388693,
+      "type": "turn_end"
+    },
+    {
+      "seq": 12,
+      "t": 1798527388695,
+      "type": "turn_start"
+    },
+    {
+      "seq": 13,
+      "t": 1798527388696,
+      "type": "before_provider_headers",
+      "headerKeys": [
+        "authorization"
+      ]
+    },
+    {
+      "seq": 14,
+      "t": 1798527388697,
+      "type": "before_provider_request",
+      "model": "fixture-model",
+      "msgCount": 4,
+      "toolNames": [
+        "read",
+        "bash",
+        "edit",
+        "write",
+        "fixture_read"
+      ],
+      "stream": true
+    },
+    {
+      "seq": 15,
+      "t": 1798527388744,
+      "type": "after_provider_response",
+      "status": 200
+    },
+    {
+      "seq": 16,
+      "t": 1798527388745,
+      "type": "provider_stream_event",
+      "dataType": "chunk"
+    },
+    {
+      "seq": 17,
+      "t": 1798527388762,
+      "type": "provider_stream_event",
+      "dataType": "chunk"
+    },
+    {
+      "seq": 18,
+      "t": 1798527388776,
+      "type": "provider_stream_event",
+      "dataType": "chunk"
+    },
+    {
+      "seq": 19,
+      "t": 1798527388794,
+      "type": "provider_stream_event",
+      "dataType": "chunk"
+    },
+    {
+      "seq": 20,
+      "t": 1798527388806,
+      "type": "provider_stream_event",
+      "dataType": "chunk"
+    },
+    {
+      "seq": 21,
+      "t": 1798527388809,
+      "type": "provider_stream_event",
+      "dataType": "chunk"
+    },
+    {
+      "seq": 22,
+      "t": 1798527388826,
+      "type": "turn_end"
+    }
+  ]
+}

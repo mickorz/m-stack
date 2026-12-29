@@ -1,0 +1,60 @@
+{
+  "bigToolBytes": 30720,
+  "steps": [
+    {
+      "step": "initial",
+      "source": "base session",
+      "usage": {
+        "tokens": 0,
+        "contextWindow": 65536,
+        "percent": 0
+      },
+      "entries": 0
+    },
+    {
+      "step": "after_skill_and_tool_round",
+      "source": "system prompt(skill注入) + tool result(30KB)",
+      "usage": {
+        "tokens": 252,
+        "contextWindow": 65536,
+        "percent": 0.384521484375
+      },
+      "entriesDiff": {
+        "addedCount": 7,
+        "addedBytes": 8278,
+        "added": [
+          "model_change:142B",
+          "thinking_level_change:131B",
+          "message:6224B",
+          "message:215B",
+          "message:622B",
+          "message:302B",
+          "message:642B"
+        ]
+      }
+    },
+    {
+      "step": "after_summary_round",
+      "source": "assistant 回复增量",
+      "usage": {
+        "tokens": 252,
+        "contextWindow": 65536,
+        "percent": 0.384521484375
+      },
+      "entriesDiff": {
+        "addedCount": 2,
+        "addedBytes": 834,
+        "added": [
+          "message:192B",
+          "message:642B"
+        ]
+      }
+    }
+  ],
+  "notes": [
+    "发现1: getContextUsage().tokens 口径为 provider usage projected(等于 mock 上轮 usage 合计), 不反映 entries 实际大小, 不能单独用于来源归因",
+    "发现2: 来源归因可用 sessionManager.getEntries() 逐条字节量 diff 完成(见 entriesDiff), tool result 大文本在 entry 级可见",
+    "发现3: usage 轮间无变化时(第二轮 252→252)说明 projected 口径滞后, 归因必须用 entries 而非 usage 差值",
+    "压缩未触发(contextWindow 64K 足够大), 压缩归因验证依赖 P0-4 第二轮(触发条件待查)"
+  ]
+}

@@ -1,9 +1,9 @@
 # Agent Profiler P0 技术审计
 
 - 日期：2026-12-29
-- 状态：初版（静态核实完成；运行时验证项按三态标注，P0-3 / P0-4 的动态部分与 P0-5 / P0-6 / P0-7 待续）
+- 状态：第二轮（P0-1 / P0-2 / P0-3 / P0-4 主链路 / P0-5 E1~E3 / P0-6 / 归因专项 fixture 完成；压缩触发验证与 P0-7 遗留）
 - 依据：docs/2026-12-29-m-stack-agent-profiler-执行计划-v1.1.md 第 4.1 节任务定义
-- 取证方式：直接读取 node_modules 内锁定版本的 .d.ts / .js 与 thirdparties submodule 源码，非上游 main
+- 取证方式：直接读取 node_modules 内锁定版本的 .d.ts / .js 与 thirdparties submodule 源码，非上游 main；动态验证证据见 packages/pi-adapter/fixtures-profiler/out/
 
 ## 1. 仓库与锁定接口审计（P0-1）
 
@@ -74,30 +74,62 @@ Extension 事件类型在 1.3.0 已导出（dist/index.d.ts 第 5 行 export typ
 
 无禁用项。两条使用红线写入结论：pi-otel 的 exporter 不可进入依赖树；复用任何源码保留 license 与版权声明。
 
-## 3. 事件覆盖矩阵（P0-3 / P0-4 静态部分）
+## 3. 事件覆盖矩阵（P0-3 / P0-4 动态验证后更新）
 
-三态定义：静态已验证（d.ts / 源码确认存在） / 运行时待验证（静态存在但未实测事件是否触发、载荷是否够用） / 缺口。
+三态定义：动态已验证（实跑捕获真实载荷与顺序） / 静态已验证（d.ts / 源码确认） / 缺口。动态证据文件：fixtures-profiler/out/（cli-events-*.json / ext-events-*.json / durable-telemetry-spans.json）。
 
-| 事件 | E1 原生 CLI | E2 pi-adapter | E3 durable-workflow |
-|---|---|---|---|
-| 模型请求配对 | 静态已验证（BeforeProviderRequestEvent / MessageEndEvent） | 静态已验证（同左 + session.subscribe 通道） | 静态已验证（GenerationHooks.beforeProviderRequest / afterResponse） |
-| TTFT / 思考 / 输出 | 静态已验证（MessageStart / Update / End、ProviderStreamEvent） | 同左 | 运行时待验证（stream projection 形态待查） |
-| 工具执行 | 静态已验证（ToolExecutionStart / End） | 同左 | 运行时待验证（宿主 tool 边界 + afterTools） |
-| 子 Agent 因果 | 运行时待验证（BeforeAgentStartEvent + 宿主 dispatch） | 同左 | 运行时待验证（TaskGraph + dispatch.mjs） |
-| 压缩生命周期 | 静态已验证（SessionBeforeCompact / SessionCompact / SessionCompactFailed） | 同左 | 静态已验证（CompactionHooks.beforeCompact 含 reason） |
-| 上下文用量 | 静态已验证（getContextUsage types.d.ts:248、getSystemPrompt :252） | 同左 | 静态已验证（ContextView types.d.ts:840、UsageDoc）；方法集运行时待验证 |
-| 自动压缩 / 恢复覆盖 | 运行时待验证 | 运行时待验证 | 运行时待验证（需求文档风险表指定项） |
-| 运行时边界（dispatch / scheduler wait / storage commit / restore / retry backoff） | 不适用（原生 CLI 无此概念） | 运行时待验证（宿主侧） | 运行时待验证（durable-persistence.mjs、durable-runner.mjs、dispatch.mjs 内部） |
-| Web delivery | 不适用 | 不适用 | 运行时待验证（E4 宿主侧） |
+| 事件 | E1 / E2（CLI） | E3（Durable） |
+|---|---|---|
+| 模型请求配对 | 动态已验证：Extension 通道 before_provider_request → after_provider_response 一比一配对（ext-events-tool_then_text.json）；session.subscribe 通道无请求级事件 | 动态已验证：pi.ai.request span × 2（usage/cache/cost/response.id 原生齐备），与 mock 场景数值精确一致 |
+| TTFT / 思考 / 输出 | 动态已验证：subscribe 通道 message_update 流式 delta；Extension 通道 provider_stream_event 原始块（首块时间即 TTFT）；contentBlocks 含 thinking | 运行时待验证（thinking 块已在 answer contentBlocks 观测到，流式边界待细分） |
+| 工具执行 | 动态已验证：tool_execution_start/end 成对（subscribe 与 Extension 双通道） | 动态已验证：pi.tool phase（tool.name / tool.call_id / outcome） |
+| 子 Agent 因果 | 运行时待验证（spawn 在宿主 dispatch.mjs，配合 BeforeAgentStartEvent） | 运行时待验证（TaskGraph；phase span 的 task.id / attempt 已具备归因数据结构） |
+| 压缩生命周期 | 静态已验证（SessionBeforeCompact / SessionCompact / SessionCompactFailed） | 静态已验证（CompactionHooks.beforeCompact 含 reason）；**动态触发未复现**（见 3.1 遗留） |
+| 上下文用量 | 动态已验证：getContextUsage() 可用，但口径为 provider usage projected（见 3.2 归因发现） | 动态已验证（ContextView / UsageDoc 导出确认） |
+| 请求重试 / backoff | 动态已验证：auto_retry_start（attempt / maxAttempts / delayMs / errorMessage）与 auto_retry_end（success / finalError）——backoff 埋点数据原生齐备 | 静态已验证（settings.retry + phase attempt） |
+| abort / 异常路径 | 动态已验证：HTTP 500 → 3 次自动重试后 agent_end 正确闭合；abort() 后事件流完整闭合至 agent_settled，无悬挂；aborted stopReason 细节待 P1B 细化 | 静态已验证（phase outcome / restart_limit 机制，README:265） |
+| 运行时边界（dispatch / storage / scheduler） | 不适用 | 运行时待验证（pi.durable.phase 的 prepare / request / tools 阶段已动态观测，宿主自有边界在 durable-workflow 内部） |
+| Web delivery | 不适用 | 不适用（E4 宿主侧，待 P0-7） |
 
-**四类主事件（模型请求 / 工具 / 子 Agent / 压缩）均有静态可行采集点，P0 出口门禁的静态条件初步满足**；矩阵的"运行时待验证"项由 P0-3 / P0-4 动态验证收口，任一收口失败按计划规则记缺口并触发最小无侵入替代方案评审。
+**四类主事件（模型请求 / 工具 / 子 Agent 结构 / 压缩机制）的采集点全部成立**。P0 门禁静态与主链路动态条件满足；遗留项见 3.1。
 
-## 4. 待续任务状态
+### 3.1 遗留项（P0 第二轮收口）
+
+| 遗留 | 说明 | 下一步 |
+|---|---|---|
+| 压缩动态触发未复现 | settings.compaction.reserveTokens + 多轮大输入未触发 compact span；触发判定依赖 entries 估算而非 provider usage | 按需求文档 compaction 语义设计压缩 fixture（大 entries + 阈值），与 CompactionHooks 注册（defineExtension + hook(GenerationTask, handlers) + registry，路径已定位）一并验证 |
+| 子 Agent 因果实测 | durable 侧需嵌套 task 场景；CLI 侧需宿主 dispatch 场景 | 归因 fixture 第二轮补 |
+| aborted stopReason 细节 | abort 后 agent_end.messages[0].stopReason 未捕获到 aborted 值 | P1B 适配器实现时用完整调试环境确认 |
+
+### 3.2 上下文归因专项发现（评审补充要求3，动态验证完成）
+
+场景：skill 注入大 system prompt → 大文本工具返回（30KB）→ 第二轮总结。证据：fixtures-profiler/out/attribution-cli.json。
+
+1. **getContextUsage().tokens 口径为 provider usage projected**：数值与上轮 mock usage 合计完全一致（252→252），不反映 entries 实际大小，且轮间滞后——**不能单独用于来源归因**，CTX 口径规则（estimate / provider usage / projected 分离）在 1.3.0 得到实证。
+2. **来源归因可由 entries 级 diff 完成**：sessionManager.getEntries() 逐条（类型 + 字节量）可观测，第一轮新增 7 条 / 8278B（含 tool result 大文本 entry），第二轮新增 2 条 / 834B。
+3. **tool result 有内置截断**：30KB 工具返回实际入库 entry 约 6.2KB（DEFAULT_MAX_BYTES 截断），归因 bytes 口径应按 entry 存储量而非原始返回量。
+4. 归因专项中的压缩步骤未执行（依赖遗留项 1）。
+
+### 3.3 采集通道结论（P0-3）
+
+CLI 侧两条采集通道分工明确：
+
+- **session.subscribe**：agent / turn / message 生命周期、流式 delta、工具起止、压缩事件、auto_retry（含 delayMs）、usage——生命周期与耗时归因主通道；
+- **Extension（ResourceLoader.extensionFactories 注入 InlineExtension）**：before_provider_headers（可注入 header，跨进程 trace 身份传播的官方通道）、before_provider_request / after_provider_response（请求配对）、provider_stream_event（原始块，TTFT 精确测量）。
+
+陷阱记录：extension handler 必须显式不返回值，返回非 undefined 会被当作事件处理结果（如替换 payload）引发请求异常与重试（E1-2 首轮基线 14.2s 异常的根因，已修复并重测）。
+
+## 4. P0-5 基线与 P0-6 POC 结论
+
+- 四层基线（E1 三条件 / E2 / E3 三微基准）结果与解读：docs/agent-profiler-benchmark.md。核心结论：durable 原生 telemetry 开销 ≈ 0（≤0.2ms，噪声内）；CLI 内存 collector 最坏实现 +16.6ms 为上界参考；封装层 +14.1ms 进入归因报告。
+- 时间线 POC（P0-6）：docs/agent-profiler-poc-timeline.md，7/8 能力通过，缩放缺失用时间窗口裁剪反向实现，**结论：薄适配器**（供 D-D 裁决）；POC 工程 tests/fixtures/profiler-poc/（独立 npm 工程，不入 workspace）。
+
+## 5. 待续任务状态
 
 | 任务 | 状态 | 阻塞项 |
 |---|---|---|
-| P0-3 / P0-4 动态验证 | 未开始 | 无；写最小 fixture 扩展实测事件载荷 |
-| P0-5 四环境基线 | 未开始 | P0-7 产出 E4 形态后补 E4-0 |
-| P0-6 时间线 POC | 未开始 | 无；react-waterfall-timeline 审计结论支持直接 POC |
-| P0-7 宿主审计 | **BLOCKED** | 需要 E4 宿主应用的仓库地址 / 名称，m-stack 仓库内无该信息 |
-| P0-8 决策会 | 未开始 | 待 P0 前余任务产出 |
+| P0-3 / P0-4 遗留（压缩触发、子 Agent 因果实测） | 第二轮 | 无 |
+| P0-5 完整基线（E4 条件、真实模型对照、噪声扩样） | 部分 | E4 宿主 |
+| P0-6 | 完成（结论：薄适配器） | — |
+| P0-7 宿主审计 | **BLOCKED** | 需要 E4 宿主应用的仓库地址 / 名称（用户提及可能是 pi-durable-bot 或其他 m-stack 业务应用，待确认） |
+| P0-8 决策会 | 未开始 | 待遗留收口后召开；D-D 可依据 POC 报告先行裁决 |

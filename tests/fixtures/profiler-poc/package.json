@@ -1,0 +1,20 @@
+{
+  "name": "profiler-poc-fixture",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agent Profiler P0-6 时间线组件 POC 独立验证工程（不属于 workspace）",
+  "type": "module",
+  "scripts": {
+    "build:vendor": "cd vendor/react-waterfall-timeline && npm run build",
+    "test": "node test/run-poc.mjs"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-waterfall-timeline": "file:vendor/react-waterfall-timeline"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "jsdom": "^24.1.0"
+  }
+}

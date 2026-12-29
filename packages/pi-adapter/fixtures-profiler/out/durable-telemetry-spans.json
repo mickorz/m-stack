@@ -1,0 +1,166 @@
+{
+  "wallMs": 430,
+  "settled": "done",
+  "answerSummary": {
+    "stopReason": "stop",
+    "usage": {
+      "input": 210,
+      "output": 42,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "reasoning": 0,
+      "totalTokens": 252,
+      "cost": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "total": 0
+      }
+    },
+    "contentBlocks": [
+      "thinking",
+      "text"
+    ]
+  },
+  "spanCount": 9,
+  "spans": [
+    {
+      "name": "pi.durable.submit",
+      "status": {
+        "status": "ok"
+      },
+      "attrs": {
+        "submission.type": "input",
+        "conversation.id": 1,
+        "submission.id": 8,
+        "result": "placed"
+      }
+    },
+    {
+      "name": "pi.durable.phase",
+      "status": {
+        "status": "ok"
+      },
+      "attrs": {
+        "task.id": 9,
+        "task.name": "pi.generation",
+        "phase": "prepare",
+        "kind": "run",
+        "resumed": false,
+        "attempt": 1,
+        "outcome": "next=request"
+      }
+    },
+    {
+      "name": "pi.durable.phase",
+      "status": {
+        "status": "ok"
+      },
+      "attrs": {
+        "task.id": 9,
+        "task.name": "pi.generation",
+        "phase": "request",
+        "kind": "run",
+        "resumed": false,
+        "attempt": 1,
+        "outcome": "waiting"
+      }
+    },
+    {
+      "name": "pi.ai.request",
+      "status": {
+        "status": "ok"
+      },
+      "attrs": {
+        "provider": "fixture",
+        "model": "fixture-model",
+        "api": "openai-completions",
+        "stop": "toolUse",
+        "usage.input": 120,
+        "usage.output": 18,
+        "usage.cache_read": 0,
+        "usage.cache_write": 0,
+        "cost.total": 0,
+        "response.id": "chatcmpl-fixture"
+      }
+    },
+    {
+      "name": "pi.durable.phase",
+      "status": {
+        "status": "ok"
+      },
+      "attrs": {
+        "task.id": 11,
+        "task.name": "pi.tool",
+        "phase": "call",
+        "kind": "run",
+        "resumed": false,
+        "tool.name": "fixture_read",
+        "tool.call_id": "call_fixture_1",
+        "outcome": "done"
+      }
+    },
+    {
+      "name": "pi.durable.phase",
+      "status": {
+        "status": "ok"
+      },
+      "attrs": {
+        "task.id": 9,
+        "task.name": "pi.generation",
+        "phase": "tools",
+        "kind": "run",
+        "resumed": false,
+        "outcome": "done"
+      }
+    },
+    {
+      "name": "pi.durable.phase",
+      "status": {
+        "status": "ok"
+      },
+      "attrs": {
+        "task.id": 13,
+        "task.name": "pi.generation",
+        "phase": "prepare",
+        "kind": "run",
+        "resumed": false,
+        "attempt": 1,
+        "outcome": "next=request"
+      }
+    },
+    {
+      "name": "pi.durable.phase",
+      "status": {
+        "status": "ok"
+      },
+      "attrs": {
+        "task.id": 13,
+        "task.name": "pi.generation",
+        "phase": "request",
+        "kind": "run",
+        "resumed": false,
+        "attempt": 1
+      }
+    },
+    {
+      "name": "pi.ai.request",
+      "status": {
+        "status": "ok"
+      },
+      "attrs": {
+        "provider": "fixture",
+        "model": "fixture-model",
+        "api": "openai-completions",
+        "stop": "stop",
+        "usage.input": 210,
+        "usage.output": 42,
+        "usage.cache_read": 0,
+        "usage.cache_write": 0,
+        "cost.total": 0,
+        "response.id": "chatcmpl-fixture"
+      }
+    }
+  ]
+}
