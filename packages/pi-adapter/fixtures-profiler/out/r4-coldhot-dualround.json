@@ -1,0 +1,98 @@
+{
+  "rounds": {
+    "A": {
+      "E1-SDK-冷(新session)": {
+        "n": 30,
+        "min": 66.4,
+        "p50": 80.31,
+        "p95": 107.96
+      },
+      "E1-SDK-热(同session)": {
+        "n": 30,
+        "min": 28.84,
+        "p50": 47.4,
+        "p95": 77.36
+      },
+      "E3-Heap-冷(新harness)": {
+        "n": 30,
+        "min": 2.27,
+        "p50": 3.21,
+        "p95": 7.03
+      },
+      "E3-Heap-热(同harness)": {
+        "n": 30,
+        "min": 1.98,
+        "p50": 5.47,
+        "p95": 15.68
+      }
+    },
+    "B": {
+      "E1-SDK-冷(新session)": {
+        "n": 30,
+        "min": 68.81,
+        "p50": 94.3,
+        "p95": 170.98
+      },
+      "E1-SDK-热(同session)": {
+        "n": 30,
+        "min": 33.63,
+        "p50": 48.84,
+        "p95": 84.82
+      },
+      "E3-Heap-冷(新harness)": {
+        "n": 30,
+        "min": 2.05,
+        "p50": 4.42,
+        "p95": 17.11
+      },
+      "E3-Heap-热(同harness)": {
+        "n": 30,
+        "min": 1.62,
+        "p50": 2.34,
+        "p95": 11.66
+      }
+    }
+  },
+  "noise": [
+    {
+      "condition": "E1-SDK-冷(新session)",
+      "p50A": 80.31,
+      "p50B": 94.3,
+      "delta": 13.99,
+      "deltaPct": 17.42
+    },
+    {
+      "condition": "E1-SDK-热(同session)",
+      "p50A": 47.4,
+      "p50B": 48.84,
+      "delta": 1.44,
+      "deltaPct": 3.04
+    },
+    {
+      "condition": "E3-Heap-冷(新harness)",
+      "p50A": 3.21,
+      "p50B": 4.42,
+      "delta": 1.21,
+      "deltaPct": 37.69
+    },
+    {
+      "condition": "E3-Heap-热(同harness)",
+      "p50A": 5.47,
+      "p50B": 2.34,
+      "delta": -3.13,
+      "deltaPct": -57.22
+    }
+  ],
+  "coldHotDelta": {
+    "E1-SDK": {
+      "coldP50": 80.31,
+      "hotP50": 47.4,
+      "hotSaving": 32.91
+    },
+    "E3-Heap": {
+      "coldP50": 3.21,
+      "hotP50": 5.47,
+      "hotSaving": -2.26
+    }
+  }
+}

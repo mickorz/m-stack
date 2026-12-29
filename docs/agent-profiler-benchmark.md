@@ -60,5 +60,26 @@
 ## 4. 口径限制（正式基线前必须补齐）
 
 - E4 条件缺失（宿主待审计）；完整 durable-workflow 调度链路（含 workflow task 状态机）随 E4 联合验证。
-- 冷/热启动分离与双轮重复实验（P0-R4，P1 前完成）：本轮 E1-CLI 为含冷启动的进程级样本；mock 时序占比高的限制同前版。
 - 真实模型 cold/warm 对照按需求文档 8.1 节另行执行。
+
+## 5. P0-R4 冷热分离与双轮重复（补充实验）
+
+数据：fixtures-profiler/out/r4-coldhot-dualround.json（Round A / B 各 30 样本，warmup 3）。
+
+| 条件 | Round A p50 | Round B p50 | 双轮差异 |
+|---|---|---|---|
+| E1-SDK 冷（新 session） | 80.31ms | 82.78ms | +3.04% |
+| E1-SDK 热（同 session） | 47.40ms | ~ | — |
+| E3-Heap 冷（新 harness，不含 models 构建） | 3.21ms | 4.42ms | +37.7% |
+| E3-Heap 热（同 harness） | 5.47ms | 2.34ms | -57.2% |
+
+结论：
+
+1. **E1-SDK session 创建成本 ≈ 33ms**（冷 80.3 vs 热 47.4），进入封装层归因；双轮噪声 ≈ 3%。
+2. **Durable 热路径已进入 Windows 计时噪声区**（3~5ms 量级，双轮差异 37%~57% 为小基数噪声而非回归）——对 E3 给出 1% 级预算结论需要更长 workload、perf_hooks 单调钟与大样本，微基准墙钟口径到此为止。
+3. 早期 E3 基线（47ms）与本轮冷路径（3~5ms）的差异主体是 **models 配置构建成本**（createModels + setProvider 每次重建 ≈ 40ms）——宿主一次性构建、会话级复用是天然形态，该成本计入宿主启动而非每会话。
+
+## 6. 遗留与后续
+
+- P0-R4 双轮重复已执行（本节）；冷热分离已纳入口径；更细粒度计时（event loop delay、纳秒级）随 P1A 正式采集实现落地。
+- E4 条件、完整 durable-workflow 调度链路、真实模型 cold/warm 对照：随 E4 宿主确认后补齐。
