@@ -1,0 +1,27 @@
+[submodule "thirdparties/pi-session-tracer"]
+	path = thirdparties/pi-session-tracer
+	url = https://github.com/aaroncarry/pi-session-tracer
+[submodule "thirdparties/pi-context-view"]
+	path = thirdparties/pi-context-view
+	url = https://github.com/dimk90/pi-context-view
+	branch = develop
+[submodule "thirdparties/pi-token-burden"]
+	path = thirdparties/pi-token-burden
+	url = https://github.com/Whamp/pi-token-burden
+[submodule "thirdparties/react-waterfall-timeline"]
+	path = thirdparties/react-waterfall-timeline
+	url = https://github.com/moonrailgun/react-waterfall-timeline
+[submodule "thirdparties/agent-prism"]
+	path = thirdparties/agent-prism
+	url = https://github.com/evilmartians/agent-prism
+[submodule "thirdparties/pi-otel"]
+	path = thirdparties/pi-otel
+	url = https://github.com/NikiforovAll/pi-otel
+	branch = master
+[submodule "thirdparties/otlp-trace-renderer-react"]
+	path = thirdparties/otlp-trace-renderer-react
+	url = https://github.com/SCX-snow/otlp-trace-renderer-react
+[submodule "thirdparties/pi-context-inspector"]
+	path = thirdparties/pi-context-inspector
+	url = https://github.com/yuriteixeira/pi-context-inspector
+	branch = master
