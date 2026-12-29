@@ -1,0 +1,29 @@
+{
+	"name": "@mickorz/trace-core",
+	"version": "0.1.0",
+	"description": "Agent Profiler trace schema v1, ID/clock discipline, TraceSink contract and no-op implementation. Zero runtime dependencies - no pi SDK, no Node fs.",
+	"type": "module",
+	"license": "MIT",
+	"main": "./dist/src/index.js",
+	"types": "./dist/src/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/src/index.d.ts",
+			"default": "./dist/src/index.js"
+		}
+	},
+	"files": [
+		"dist",
+		"README.md"
+	],
+	"publishConfig": {
+		"registry": "https://npm.pkg.github.com"
+	},
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"build": "tsc",
+		"test": "node --test \"test/*.test.mjs\""
+	}
+}
