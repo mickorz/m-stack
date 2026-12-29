@@ -2,7 +2,7 @@
 // 场景: 1) skill 注入大 system prompt  2) 工具返回大文本  3) 逐轮 getContextUsage 快照对比
 // 目标: 验证每步能否拿到上下文变化量与来源关联数据(不是只验证 getContextUsage 存在)
 // 用法: node attribution-cli.mjs
-import { createAgentSession, DefaultResourceLoader } from "@earendil-works/pi-coding-agent";
+import { createAgentSession, DefaultResourceLoader, estimateContextTokens } from "@earendil-works/pi-coding-agent";
 import { startMockServer, SCENARIOS } from "./mock-openai-server.mjs";
 import { writeFileSync, mkdirSync, mkdtempSync, writeFileSync as wf } from "node:fs";
 import { tmpdir } from "node:os";
@@ -30,11 +30,18 @@ const run = async () => {
   const workDir = mkdtempSync(join(tmpdir(), "attr-"));
   wf(join(workDir, "auth.json"), JSON.stringify({ deepseek: { type: "api_key", key: "k" } }));
 
-  // skill 注入 extension: before_agent_start 修改 system prompt(模拟 Skill 加载大指令)
+  // skill 注入 extension + 请求层上下文测量(before_provider_request 的 payload.messages 才是真实发给模型的上下文)
+  const requestPayloads = [];
   const skillExtension = { name: "fixture-skill", factory: (pi) => {
     pi.on("before_agent_start", (event) => {
       event.systemPromptOptions?.sections?.push?.({ key: "fixture_skill", content: ("skill 指令内容 ".repeat(120)) });
       return undefined;
+    });
+    pi.on("before_provider_request", (event) => {
+      const p = event.payload || {};
+      const msgs = Array.isArray(p.messages) ? p.messages : [];
+      const bytes = msgs.reduce((a, m) => a + JSON.stringify(m).length, 0);
+      requestPayloads.push({ t: Date.now(), msgCount: msgs.length, payloadBytes: bytes, payloadEstTokens: msgs.reduce((a, mm) => a + (estimateTokens(mm) || 0), 0) });
     });
   } };
 
@@ -49,6 +56,9 @@ const run = async () => {
     },
     thinkingLevel: "off",
     customTools: [
+      { name: "fixture_read", label: "fixture_read", description: "返回大文本的工具(与 mock 场景的 tool_call 名对应)",
+        parameters: { type: "object", properties: { path: { type: "string" } }, required: ["path"] },
+        execute: async (_c, { path }) => ({ output: `内容 of ${path}: ${bigToolText}`, details: { bytes: BIG_TOOL_BYTES } }) },
       { name: "fixture_read_big", label: "fixture_read_big", description: "返回大文本的工具",
         parameters: { type: "object", properties: { path: { type: "string" } }, required: ["path"] },
         execute: async (_c, { path }) => ({ output: `内容 of ${path}: ${bigToolText}`, details: { bytes: BIG_TOOL_BYTES } }) },
@@ -56,19 +66,19 @@ const run = async () => {
   });
 
   const usageNow = () => session.getContextUsage?.() ?? null;
-  // entries 级快照: 来源归因的关键证据(类型 + 字节量)
+  // entries 级快照: 归因三口径 (评审 R4) —— rawResultBytes(工具原始返回) / storedResultBytes(entry 字节) / contextResultTokens(entry 内容 token 估算)
   const entriesSnapshot = () => {
     const sm = session.sessionManager;
     return (sm?.getEntries?.() ?? []).map((e) => {
-      const len = JSON.stringify(e)?.length ?? 0;
-      return { type: e.type ?? entryEntryType(e), bytes: len, role: e.message?.role };
+      const text = JSON.stringify(e?.message?.content ?? e?.message ?? e) ?? "";
+      return { type: e.type ?? entryEntryType(e), bytes: text.length, estTokens: estimateTokens(text), role: e.message?.role };
     });
   };
   function entryEntryType(e) { return e.entryType || e.kind || "unknown"; }
   let lastEntries = [];
   function diffEntries(now) {
     const added = now.slice(lastEntries.length);
-    const diff = { addedCount: added.length, addedBytes: added.reduce((a, b) => a + b.bytes, 0), added: added.map((a) => `${a.type}:${a.bytes}B`) };
+    const diff = { addedCount: added.length, storedResultBytes: added.reduce((a, b) => a + b.bytes, 0), contextResultTokens: added.reduce((a, b) => a + (b.estTokens || 0), 0), added: added.map((a) => `${a.type}:${a.bytes}B:~${a.estTokens}t`) };
     lastEntries = now;
     return diff;
   }
@@ -88,13 +98,14 @@ const run = async () => {
 
   // 输出归因证据
   const evidence = {
-    bigToolBytes: BIG_TOOL_BYTES,
+    rawResultBytes: BIG_TOOL_BYTES,
+    requestPayloads,
     steps,
     notes: [
-      "发现1: getContextUsage().tokens 口径为 provider usage projected(等于 mock 上轮 usage 合计), 不反映 entries 实际大小, 不能单独用于来源归因",
-      "发现2: 来源归因可用 sessionManager.getEntries() 逐条字节量 diff 完成(见 entriesDiff), tool result 大文本在 entry 级可见",
-      "发现3: usage 轮间无变化时(第二轮 252→252)说明 projected 口径滞后, 归因必须用 entries 而非 usage 差值",
-      "压缩未触发(contextWindow 64K 足够大), 压缩归因验证依赖 P0-4 第二轮(触发条件待查)",
+      "口径发现1(评审R4三口径实证): rawResultBytes=30720(工具原始返回) → storedResultBytes: 持久化 entries 的 toolResult.content 为空数组(正文不落盘, 仅 toolCallId/durationMs 元数据) → contextResultTokens 必须在请求层测量",
+      "口径发现2: before_provider_request 的 payload.messages 是真实模型上下文的权威来源(含 system prompt 注入与工具结果正文), 请求层字节数与 token 估算即 contextResultTokens",
+      "口径发现3: getEntries() 持久化形态含 system prompt entry(归因载体)但不含工具正文, entries diff 适合结构归因, 大小归因必须用请求层",
+      "压缩未触发(窗口 64K 足够大), 压缩归因验证已由 cli-compaction / durable-compaction 完成",
     ],
   };
   mkdirSync(join(here, "out"), { recursive: true });

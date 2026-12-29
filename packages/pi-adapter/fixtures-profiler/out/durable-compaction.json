@@ -1,0 +1,544 @@
+{
+  "ok": {
+    "mode": "ok",
+    "hookCalls": 2,
+    "rounds": [
+      {
+        "round": 0,
+        "status": "done"
+      },
+      {
+        "round": 1,
+        "status": "done"
+      },
+      {
+        "round": 2,
+        "status": "done"
+      }
+    ],
+    "postCompactionRound": {
+      "status": "done"
+    },
+    "totalSpans": 20,
+    "compactionSpans": [
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 14,
+          "task.name": "pi.compaction",
+          "phase": "select",
+          "kind": "run",
+          "resumed": false,
+          "outcome": "done"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 21,
+          "task.name": "pi.compaction",
+          "phase": "select",
+          "kind": "run",
+          "resumed": false,
+          "outcome": "done"
+        },
+        "status": {
+          "status": "ok"
+        }
+      }
+    ],
+    "spanNames": [
+      "pi.durable.submit",
+      "pi.durable.phase",
+      "pi.ai.request"
+    ]
+  },
+  "fail": {
+    "mode": "fail",
+    "hookCalls": 2,
+    "rounds": [
+      {
+        "round": 0,
+        "status": "done"
+      },
+      {
+        "round": 1,
+        "status": "done"
+      },
+      {
+        "round": 2,
+        "status": "done"
+      }
+    ],
+    "postCompactionRound": {
+      "status": "done"
+    },
+    "totalSpans": 24,
+    "compactionSpans": [
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 14,
+          "task.name": "pi.compaction",
+          "phase": "select",
+          "kind": "run",
+          "resumed": false,
+          "outcome": "next=summarize"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 14,
+          "task.name": "pi.compaction",
+          "phase": "summarize",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 1,
+          "outcome": "done"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 21,
+          "task.name": "pi.compaction",
+          "phase": "select",
+          "kind": "run",
+          "resumed": false,
+          "outcome": "next=summarize"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 21,
+          "task.name": "pi.compaction",
+          "phase": "summarize",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 1,
+          "outcome": "done"
+        },
+        "status": {
+          "status": "ok"
+        }
+      }
+    ],
+    "spanNames": [
+      "pi.durable.submit",
+      "pi.durable.phase",
+      "pi.ai.request"
+    ]
+  },
+  "fail2": {
+    "mode": "fail2",
+    "hookCalls": 3,
+    "rounds": [
+      {
+        "round": 0,
+        "status": "unanswered"
+      },
+      {
+        "round": 1,
+        "status": "unanswered"
+      },
+      {
+        "round": 2,
+        "status": "unanswered"
+      }
+    ],
+    "postCompactionRound": {
+      "status": "unanswered"
+    },
+    "totalSpans": 61,
+    "compactionSpans": [
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 17,
+          "task.name": "pi.compaction",
+          "phase": "select",
+          "kind": "run",
+          "resumed": false,
+          "outcome": "next=summarize"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 17,
+          "task.name": "pi.compaction",
+          "phase": "summarize",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 1,
+          "outcome": "sleeping"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 17,
+          "task.name": "pi.compaction",
+          "phase": "retry",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 1,
+          "outcome": "next=summarize"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 17,
+          "task.name": "pi.compaction",
+          "phase": "summarize",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 2,
+          "outcome": "sleeping"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 17,
+          "task.name": "pi.compaction",
+          "phase": "retry",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 2,
+          "outcome": "next=summarize"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 17,
+          "task.name": "pi.compaction",
+          "phase": "summarize",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 3,
+          "outcome": "sleeping"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 17,
+          "task.name": "pi.compaction",
+          "phase": "retry",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 3,
+          "outcome": "next=summarize"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 17,
+          "task.name": "pi.compaction",
+          "phase": "summarize",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 4,
+          "outcome": "faulted"
+        },
+        "status": {
+          "status": "error",
+          "error": {
+            "name": "task_failed",
+            "message": "Summarization failed: 500: {\"message\":\"fixture summarizer down\",\"type\":\"fixture_error\"}"
+          }
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 21,
+          "task.name": "pi.compaction",
+          "phase": "select",
+          "kind": "run",
+          "resumed": false,
+          "outcome": "next=summarize"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 21,
+          "task.name": "pi.compaction",
+          "phase": "summarize",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 1,
+          "outcome": "sleeping"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 21,
+          "task.name": "pi.compaction",
+          "phase": "retry",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 1,
+          "outcome": "next=summarize"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 21,
+          "task.name": "pi.compaction",
+          "phase": "summarize",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 2,
+          "outcome": "sleeping"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 21,
+          "task.name": "pi.compaction",
+          "phase": "retry",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 2,
+          "outcome": "next=summarize"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 21,
+          "task.name": "pi.compaction",
+          "phase": "summarize",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 3,
+          "outcome": "sleeping"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 21,
+          "task.name": "pi.compaction",
+          "phase": "retry",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 3,
+          "outcome": "next=summarize"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 21,
+          "task.name": "pi.compaction",
+          "phase": "summarize",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 4,
+          "outcome": "faulted"
+        },
+        "status": {
+          "status": "error",
+          "error": {
+            "name": "task_failed",
+            "message": "Summarization failed: 500: {\"message\":\"fixture summarizer down\",\"type\":\"fixture_error\"}"
+          }
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 25,
+          "task.name": "pi.compaction",
+          "phase": "select",
+          "kind": "run",
+          "resumed": false,
+          "outcome": "next=summarize"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 25,
+          "task.name": "pi.compaction",
+          "phase": "summarize",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 1,
+          "outcome": "sleeping"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 25,
+          "task.name": "pi.compaction",
+          "phase": "retry",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 1,
+          "outcome": "next=summarize"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 25,
+          "task.name": "pi.compaction",
+          "phase": "summarize",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 2,
+          "outcome": "sleeping"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 25,
+          "task.name": "pi.compaction",
+          "phase": "retry",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 2,
+          "outcome": "next=summarize"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 25,
+          "task.name": "pi.compaction",
+          "phase": "summarize",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 3,
+          "outcome": "sleeping"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 25,
+          "task.name": "pi.compaction",
+          "phase": "retry",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 3,
+          "outcome": "next=summarize"
+        },
+        "status": {
+          "status": "ok"
+        }
+      },
+      {
+        "name": "pi.durable.phase",
+        "attrs": {
+          "task.id": 25,
+          "task.name": "pi.compaction",
+          "phase": "summarize",
+          "kind": "run",
+          "resumed": false,
+          "attempt": 4,
+          "outcome": "faulted"
+        },
+        "status": {
+          "status": "error",
+          "error": {
+            "name": "task_failed",
+            "message": "Summarization failed: 500: {\"message\":\"fixture summarizer down\",\"type\":\"fixture_error\"}"
+          }
+        }
+      }
+    ],
+    "spanNames": [
+      "pi.durable.submit",
+      "pi.durable.phase",
+      "pi.ai.request"
+    ]
+  }
+}

@@ -93,15 +93,73 @@ Extension 事件类型在 1.3.0 已导出（dist/index.d.ts 第 5 行 export typ
 
 **四类主事件（模型请求 / 工具 / 子 Agent 结构 / 压缩机制）的采集点全部成立**。P0 门禁静态与主链路动态条件满足；遗留项见 3.1。
 
-### 3.1 遗留项（P0 第二轮收口）
+### 3.1 遗留项（P0 第二轮收口后更新：压缩与子 Agent 已闭环）
 
-| 遗留 | 说明 | 下一步 |
+| 遗留 | 状态 | 说明 |
 |---|---|---|
-| 压缩动态触发未复现 | settings.compaction.reserveTokens + 多轮大输入未触发 compact span；触发判定依赖 entries 估算而非 provider usage | 按需求文档 compaction 语义设计压缩 fixture（大 entries + 阈值），与 CompactionHooks 注册（defineExtension + hook(GenerationTask, handlers) + registry，路径已定位）一并验证 |
-| 子 Agent 因果实测 | durable 侧需嵌套 task 场景；CLI 侧需宿主 dispatch 场景 | 归因 fixture 第二轮补 |
-| aborted stopReason 细节 | abort 后 agent_end.messages[0].stopReason 未捕获到 aborted 值 | P1B 适配器实现时用完整调试环境确认 |
+| 压缩动态验证 | **已完成（P0-R1）** | 见 3.4 |
+| 子 Agent 因果实测 | **主体完成（P0-R2）** | 见 3.5；恢复后 trace 延续的完整验证需 JSONL 重启场景，随 E4 宿主联合验证补齐 |
+| aborted stopReason 细节 | 保持 | P1B 适配器实现时确认 |
+| 归因 estTokens 对 provider 格式消息返回 0 | 新增 | estimateTokens 按 pi 内部消息格式设计，before_provider_request 的 payload.messages 是 provider 格式；P1B-4 归因实现时做格式适配（P0 口径以 payloadBytes 为准） |
 
-### 3.2 上下文归因专项发现（评审补充要求3，动态验证完成）
+### 3.4 压缩动态验证（P0-R1，四场景闭环）
+
+CLI 侧（fixtures-profiler/out/cli-compaction.json）：
+
+- **手动压缩**：session.compact() 成功，reason="manual"，返回结果含 summary / firstKeptEntryId / tokensBefore / estimatedTokensAfter / usage——CMP-02 前后占用字段原生齐备；
+- **自动阈值压缩**：settings.json 配置 compaction（agentDir 级），大 entries 推高投影估算后触发，reason="**overflow**"——触发原因字段直接可采；
+- **事件通道结论（修正）**：subscribe 通道事件名为 **compaction_start / compaction_end**（含 reason / result / aborted / willRetry）；session_before_compact / session_compact 为 **Extension 通道专属**；
+- **失败与重试**：摘要请求 500 → compact() 抛错；关闭错误后重试成功——失败与恢复闭环。
+
+Durable 侧（out/durable-compaction.json）：
+
+- **ok**：CompactionHooks.beforeCompact（hook(CompactionTask, ...) 经 Registry.install(defineExtension) 注册）返回 summary → pi.compaction phase（select，outcome=done），无 summarize 模型请求；
+- **hook throw**：回退模型摘要（summarize phase 出现，attempt=1 done）——durable 对 hook 失败有健壮回退；
+- **hook throw + 摘要模型 500**：完整失败状态机 select(next=summarize) → summarize(attempt 1→4) → retry 循环 → **outcome="faulted" + span status error（task_failed，含原始错误消息）**——CMP-03/04 状态与 attempt 语义全部可采；
+- **压缩后继续生成**：三轮 done + 压缩后 submit 正常 done。
+
+触发机制确认（修正此前失败认知）：压缩触发基于 **entries 投影的 token 估算**（estimateProjectedContextTokens），与 provider usage 无关；fixture 必须用真实大 entries（多轮大文本）而非修改 usage 数值。
+
+### 3.5 子 Agent 因果动态验证（P0-R2）
+
+fixture：父 generation 工具轮后经 afterTools 派生 hookTask(GenerationTask) 同名子任务（语义即子 Agent），嵌套由全局预算控制。证据：out/subagent-causality.json。
+
+| 验证项 | 结果 |
+|---|---|
+| 同名并发子 Agent | 两个 pi.generation 子任务并发执行，task.id 区分实例（13 / 16），trace 不串 |
+| 因果关联 | 父子 span 同一 trace（carrier pi-memory-trace），parentSpan 链可重建层级；submission.trace 载荷（pi-memory-scope / span / trace）即身份传播结构 |
+| 嵌套 | 三代任务结构成立（task 9 → 13 / 16） |
+| 失败与重试 | failAfter=2 注入后子任务 request sleeping → retry → attempt 1→4 重试序列完整可见，父 run settled=unanswered（reason=model_error 链路）；重试请求 msgCount 不变（无重复入账，AG-04 基础成立） |
+| 父上下文增长 | mock 收到的请求 msgCount 1→3→5（子任务结果回父后请求变大） |
+| 恢复后 trace 延续 | 部分验证：身份传播结构（trace carrier）实证；完整重启恢复需 JSONL storage 重启场景，随 E4 联合验证补齐 |
+
+身份传播结论（评审要求）：durable 侧内部 trace carrier 已原生可用，**无需向 Provider 传播内部标识**；before_provider_headers 注入仅保留为分布式场景可选能力，默认关闭。
+
+### 3.6 归因三口径修正（评审要求 4，替代此前不完整结论）
+
+场景证据更新（out/attribution-cli.json）：30KB 工具原始返回的完整链路实测：
+
+| 口径 | 实测值 | 测量层 | 用途 |
+|---|---|---|---|
+| rawResultBytes | 30720 B | 工具 execute 返回 | 工具开销判断 |
+| storedResultBytes | 266 B（持久化 entries 的 toolResult.content 为空数组，正文不落盘，仅 toolCallId / durationMs 元数据） | getEntries 持久化层 | 持久化开销判断 |
+| contextResultBytes / Tokens | 请求层 payload 增量 +266B（msgCount 2→4→6，payloadBytes 2996→3262→3405） | before_provider_request 的 payload.messages | **上下文膨胀分析核心指标** |
+
+结论修正：v1 报告"归因应采用存储量"不完整——**持久化 entries 根本不含工具正文（content 空数组），大小归因必须在请求层（投影后 payload）测量**；entries diff 仅适合结构归因（entry 类型与关联），禁止全量重复序列化（增量按 entries 长度差取新增段，已实现）。system prompt entry（含 Skill 注入）在持久化 entries 中完整存在（10KB 实测），Skill 归因载体确认。
+
+### 3.7 采集策略冻结（P0-R5，评审裁决落实）
+
+自本轮起冻结以下采集优先级，禁止重复埋点：
+
+1. **第一优先：Pi Durable Native Telemetry**（pi.ai.request / pi.durable.phase / pi.tool 已实证覆盖模型请求、阶段、工具、attempt、resumed）；已有原生 Span 的场景不再写 Hook 采集；
+2. **第二优先：公开 Hooks**（GenerationHooks / CompactionHooks）仅补充上下文归因与压缩信息；
+3. **第三优先：m-stack Runtime Instrumentation**（durable-workflow / pi-adapter 宿主边界）补充调度、子 Agent 因果、宿主等待；
+4. **统一 TraceSink**：轻量元数据、本地异步持久化；
+5. **禁止默认向 Provider 传播内部 trace 标识**（不使用 before_provider_headers 注入会话/任务/Agent 标识；仅分布式场景显式启用）。
+
+CLI 侧对应策略：session.subscribe（生命周期/流式/工具/压缩/retry）+ Extension（请求配对/原始流事件）双通道，均走同一 TraceSink。
+
+### 3.8 上下文归因专项发现（评审补充要求3，动态验证完成）
 
 场景：skill 注入大 system prompt → 大文本工具返回（30KB）→ 第二轮总结。证据：fixtures-profiler/out/attribution-cli.json。
 
@@ -110,7 +168,7 @@ Extension 事件类型在 1.3.0 已导出（dist/index.d.ts 第 5 行 export typ
 3. **tool result 有内置截断**：30KB 工具返回实际入库 entry 约 6.2KB（DEFAULT_MAX_BYTES 截断），归因 bytes 口径应按 entry 存储量而非原始返回量。
 4. 归因专项中的压缩步骤未执行（依赖遗留项 1）。
 
-### 3.3 采集通道结论（P0-3）
+### 3.9 采集通道结论（P0-3）
 
 CLI 侧两条采集通道分工明确：
 
@@ -119,17 +177,20 @@ CLI 侧两条采集通道分工明确：
 
 陷阱记录：extension handler 必须显式不返回值，返回非 undefined 会被当作事件处理结果（如替换 payload）引发请求异常与重试（E1-2 首轮基线 14.2s 异常的根因，已修复并重测）。
 
-## 4. P0-5 基线与 P0-6 POC 结论
+## 4. 基线与 POC 结论（P0-5 / P0-R3 / P0-6）
 
-- 四层基线（E1 三条件 / E2 / E3 三微基准）结果与解读：docs/agent-profiler-benchmark.md。核心结论：durable 原生 telemetry 开销 ≈ 0（≤0.2ms，噪声内）；CLI 内存 collector 最坏实现 +16.6ms 为上界参考；封装层 +14.1ms 进入归因报告。
-- 时间线 POC（P0-6）：docs/agent-profiler-poc-timeline.md，7/8 能力通过，缩放缺失用时间窗口裁剪反向实现，**结论：薄适配器**（供 D-D 裁决）；POC 工程 tests/fixtures/profiler-poc/（独立 npm 工程，不入 workspace）。
+- 性能基线（含 P0-R3 口径修正：E1-SDK / E1-CLI / E3-Heap / E3-JSONL，持久化 +13.6ms，telemetry 未观察到显著开销）：docs/agent-profiler-benchmark.md
+- 时间线 POC（P0-6）：docs/agent-profiler-poc-timeline.md，7/8 能力通过，**D-D 已裁决：薄适配器**；POC 工程 tests/fixtures/profiler-poc/（独立 npm 工程，不入 workspace）
+- 北极星数据现状：E1-SDK p50 92.7ms / E1-CLI 570.2ms / E3-Heap 47.5ms / E3-JSONL 59.8ms——底座与持久化份额已有初步数字，E4 宿主份额待补
 
-## 5. 待续任务状态
+## 5. 待续任务状态（P0 收口轮后）
 
 | 任务 | 状态 | 阻塞项 |
 |---|---|---|
-| P0-3 / P0-4 遗留（压缩触发、子 Agent 因果实测） | 第二轮 | 无 |
-| P0-5 完整基线（E4 条件、真实模型对照、噪声扩样） | 部分 | E4 宿主 |
-| P0-6 | 完成（结论：薄适配器） | — |
-| P0-7 宿主审计 | **BLOCKED** | 需要 E4 宿主应用的仓库地址 / 名称（用户提及可能是 pi-durable-bot 或其他 m-stack 业务应用，待确认） |
-| P0-8 决策会 | 未开始 | 待遗留收口后召开；D-D 可依据 POC 报告先行裁决 |
+| P0-R1 压缩动态验证 | **完成**（CLI 四场景 + Durable 三模式含失败状态机） | — |
+| P0-R2 子 Agent 因果 | **主体完成**（并发同名/嵌套/失败重试/父上下文增长） | 恢复后 trace 延续完整验证随 E4（JSONL 重启场景）补齐 |
+| P0-R3 基准口径修正 | **完成**（条件重命名 + E1-CLI + E3-JSONL） | 完整 durable-workflow 调度链路随 E4 |
+| P0-R4 冷热分离与双轮重复 | 未开始（P1 前完成） | 无 |
+| P0-R5 采集策略冻结 | **完成**（3.7 节已冻结） | — |
+| P0-7 宿主审计 | **BLOCKED** | 需要 E4 宿主应用的仓库地址 / 名称（pi-durable-bot 或其他，待确认） |
+| P0-8 决策会 | 待 E4 信息或裁决跳过 E4 前置 | P0-R1 / R2 / R3 / R5 均已收口，D-D 已裁决；余项均绑定 E4 |

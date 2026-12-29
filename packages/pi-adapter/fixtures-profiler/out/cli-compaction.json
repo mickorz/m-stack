@@ -1,0 +1,127 @@
+{
+  "autoCompaction": {
+    "before": {
+      "usage": {
+        "tokens": 0,
+        "contextWindow": 4096,
+        "percent": 0
+      },
+      "entries": 2
+    },
+    "mid": {
+      "usage": {
+        "tokens": 912,
+        "contextWindow": 4096,
+        "percent": 22.265625
+      },
+      "entries": 10
+    },
+    "after": {
+      "usage": {
+        "tokens": 912,
+        "contextWindow": 4096,
+        "percent": 22.265625
+      },
+      "entries": 12
+    },
+    "compactEvents": [
+      {
+        "t": 1798537229540,
+        "type": "compaction_start",
+        "keys": [
+          "reason"
+        ],
+        "reason": "overflow"
+      },
+      {
+        "t": 1798537229603,
+        "type": "compaction_end",
+        "keys": [
+          "reason",
+          "result",
+          "aborted",
+          "willRetry"
+        ],
+        "reason": "overflow"
+      }
+    ],
+    "providerRequests": 4,
+    "entriesShrunk": false
+  },
+  "manualCompaction": {
+    "before": 10,
+    "after": 11,
+    "compactEvents": [
+      {
+        "t": 1798537229928,
+        "type": "compaction_start",
+        "keys": [
+          "reason"
+        ],
+        "reason": "overflow"
+      },
+      {
+        "t": 1798537229991,
+        "type": "compaction_end",
+        "keys": [
+          "reason",
+          "result",
+          "aborted",
+          "willRetry"
+        ],
+        "reason": "overflow"
+      },
+      {
+        "t": 1798537230054,
+        "type": "compaction_start",
+        "keys": [
+          "reason"
+        ],
+        "reason": "manual"
+      },
+      {
+        "t": 1798537230102,
+        "type": "compaction_end",
+        "keys": [
+          "reason",
+          "result",
+          "aborted",
+          "willRetry"
+        ],
+        "reason": "manual"
+      }
+    ],
+    "resultKeys": [
+      "summary",
+      "firstKeptEntryId",
+      "tokensBefore",
+      "estimatedTokensAfter",
+      "usage",
+      "details"
+    ],
+    "entriesShrunk": false
+  },
+  "compactionFailure": {
+    "compactThrew": true,
+    "failEvents": [
+      {
+        "type": "compaction_start",
+        "reason": "overflow"
+      },
+      {
+        "type": "compaction_end",
+        "reason": "overflow"
+      },
+      {
+        "type": "compaction_start",
+        "reason": "manual"
+      },
+      {
+        "type": "compaction_end",
+        "reason": "manual"
+      }
+    ],
+    "retriedOk": true,
+    "postRetryEvents": 2
+  }
+}

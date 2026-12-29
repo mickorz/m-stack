@@ -1,5 +1,25 @@
 {
-  "bigToolBytes": 30720,
+  "rawResultBytes": 30720,
+  "requestPayloads": [
+    {
+      "t": 1798537989939,
+      "msgCount": 2,
+      "payloadBytes": 2996,
+      "payloadEstTokens": 0
+    },
+    {
+      "t": 1798537990073,
+      "msgCount": 4,
+      "payloadBytes": 3262,
+      "payloadEstTokens": 0
+    },
+    {
+      "t": 1798537990211,
+      "msgCount": 6,
+      "payloadBytes": 3405,
+      "payloadEstTokens": 0
+    }
+  ],
   "steps": [
     {
       "step": "initial",
@@ -21,15 +41,16 @@
       },
       "entriesDiff": {
         "addedCount": 7,
-        "addedBytes": 8278,
+        "storedResultBytes": 561,
+        "contextResultTokens": 0,
         "added": [
-          "model_change:142B",
-          "thinking_level_change:131B",
-          "message:6224B",
-          "message:215B",
-          "message:622B",
-          "message:302B",
-          "message:642B"
+          "model_change:142B:~0t",
+          "thinking_level_change:131B:~0t",
+          "message:2B:~0t",
+          "message:57B:~0t",
+          "message:99B:~0t",
+          "message:2B:~0t",
+          "message:128B:~0t"
         ]
       }
     },
@@ -43,18 +64,19 @@
       },
       "entriesDiff": {
         "addedCount": 2,
-        "addedBytes": 834,
+        "storedResultBytes": 162,
+        "contextResultTokens": 0,
         "added": [
-          "message:192B",
-          "message:642B"
+          "message:34B:~0t",
+          "message:128B:~0t"
         ]
       }
     }
   ],
   "notes": [
-    "发现1: getContextUsage().tokens 口径为 provider usage projected(等于 mock 上轮 usage 合计), 不反映 entries 实际大小, 不能单独用于来源归因",
-    "发现2: 来源归因可用 sessionManager.getEntries() 逐条字节量 diff 完成(见 entriesDiff), tool result 大文本在 entry 级可见",
-    "发现3: usage 轮间无变化时(第二轮 252→252)说明 projected 口径滞后, 归因必须用 entries 而非 usage 差值",
-    "压缩未触发(contextWindow 64K 足够大), 压缩归因验证依赖 P0-4 第二轮(触发条件待查)"
+    "口径发现1(评审R4三口径实证): rawResultBytes=30720(工具原始返回) → storedResultBytes: 持久化 entries 的 toolResult.content 为空数组(正文不落盘, 仅 toolCallId/durationMs 元数据) → contextResultTokens 必须在请求层测量",
+    "口径发现2: before_provider_request 的 payload.messages 是真实模型上下文的权威来源(含 system prompt 注入与工具结果正文), 请求层字节数与 token 估算即 contextResultTokens",
+    "口径发现3: getEntries() 持久化形态含 system prompt entry(归因载体)但不含工具正文, entries diff 适合结构归因, 大小归因必须用请求层",
+    "压缩未触发(窗口 64K 足够大), 压缩归因验证已由 cli-compaction / durable-compaction 完成"
   ]
 }

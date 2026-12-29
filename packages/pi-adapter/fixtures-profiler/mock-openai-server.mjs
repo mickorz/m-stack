@@ -35,8 +35,8 @@ function buildSseChunks(seq, modelId) {
 
 // scenarios: 名称 -> 响应序列数组（按请求次数依序消费，循环取末尾）
 // 延迟: firstTokenMs 首块前等待, chunkGapMs 块间隔 —— 用于 TTFT 与流式时序控制
-export function startMockServer({ port = 0, scenarios, defaultDelay = { firstTokenMs: 20, chunkGapMs: 2 } }) {
-  const state = { requests: [], errorMode: null };
+export function startMockServer({ port = 0, scenarios, defaultDelay = { firstTokenMs: 20, chunkGapMs: 2 }, failAfter = null }) {
+  const state = { requests: [], errorMode: null, failAfter, scenario: null };
   const server = http.createServer((req, res) => {
     let body = "";
     req.on("data", (c) => (body += c));
@@ -45,9 +45,12 @@ export function startMockServer({ port = 0, scenarios, defaultDelay = { firstTok
       try { record.body = JSON.parse(body); } catch { record.body = null; }
       state.requests.push(record);
 
-      if (state.errorMode) {
-        res.writeHead(state.errorMode.status, { "content-type": "application/json" });
-        res.end(JSON.stringify({ error: { message: state.errorMode.message, type: "fixture_error" } }));
+      // failAfter: 第 N 个请求之后全部返回 500(用于子任务失败注入, 按请求序触发, 不受时序竞争影响)
+      const shouldFail = state.errorMode || (state.failAfter != null && state.requests.length > state.failAfter);
+      if (shouldFail) {
+        const msg = state.errorMode?.message || "fixture failAfter error";
+        res.writeHead(state.errorMode?.status || 500, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: { message: msg, type: "fixture_error" } }));
         return;
       }
 

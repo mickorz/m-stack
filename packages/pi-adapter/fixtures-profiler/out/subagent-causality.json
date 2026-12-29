@@ -1,0 +1,299 @@
+{
+  "normal": {
+    "mode": "normal",
+    "wallMs": 298,
+    "settled": "done",
+    "generationTaskIds": [
+      "9",
+      "13",
+      "16"
+    ],
+    "generationTaskCount": 3,
+    "tasks": {
+      "9": [
+        {
+          "phase": "prepare",
+          "attempt": 1,
+          "outcome": "next=request",
+          "spanId": 2,
+          "parentId": 1,
+          "trace": "90f3cf15-594d-47f4-a63c-3e7e4837ff4b:1",
+          "parentCtx": "90f3cf15-594d-47f4-a63c-3e7e4837ff4b:1",
+          "status": "ok"
+        },
+        {
+          "phase": "request",
+          "attempt": 1,
+          "outcome": "waiting",
+          "spanId": 3,
+          "parentId": 1,
+          "trace": "90f3cf15-594d-47f4-a63c-3e7e4837ff4b:1",
+          "parentCtx": "90f3cf15-594d-47f4-a63c-3e7e4837ff4b:1",
+          "status": "ok"
+        },
+        {
+          "phase": "tools",
+          "outcome": "done",
+          "spanId": 6,
+          "parentId": 1,
+          "trace": "90f3cf15-594d-47f4-a63c-3e7e4837ff4b:1",
+          "parentCtx": "90f3cf15-594d-47f4-a63c-3e7e4837ff4b:1",
+          "status": "ok"
+        }
+      ],
+      "13": [
+        {
+          "phase": "prepare",
+          "attempt": 1,
+          "outcome": "next=request",
+          "spanId": 7,
+          "parentId": 6,
+          "trace": "90f3cf15-594d-47f4-a63c-3e7e4837ff4b:1",
+          "parentCtx": "90f3cf15-594d-47f4-a63c-3e7e4837ff4b:1",
+          "status": "ok"
+        },
+        {
+          "phase": "request",
+          "attempt": 1,
+          "outcome": "waiting",
+          "spanId": 8,
+          "parentId": 6,
+          "trace": "90f3cf15-594d-47f4-a63c-3e7e4837ff4b:1",
+          "parentCtx": "90f3cf15-594d-47f4-a63c-3e7e4837ff4b:1",
+          "status": "ok"
+        },
+        {
+          "phase": "tools",
+          "outcome": "done",
+          "spanId": 11,
+          "parentId": 6,
+          "trace": "90f3cf15-594d-47f4-a63c-3e7e4837ff4b:1",
+          "parentCtx": "90f3cf15-594d-47f4-a63c-3e7e4837ff4b:1",
+          "status": "ok"
+        }
+      ],
+      "16": [
+        {
+          "phase": "prepare",
+          "attempt": 1,
+          "outcome": "next=request",
+          "spanId": 12,
+          "parentId": 11,
+          "trace": "90f3cf15-594d-47f4-a63c-3e7e4837ff4b:1",
+          "parentCtx": "90f3cf15-594d-47f4-a63c-3e7e4837ff4b:1",
+          "status": "ok"
+        },
+        {
+          "phase": "request",
+          "attempt": 1,
+          "spanId": 13,
+          "parentId": 11,
+          "trace": "90f3cf15-594d-47f4-a63c-3e7e4837ff4b:1",
+          "parentCtx": "90f3cf15-594d-47f4-a63c-3e7e4837ff4b:1",
+          "status": "ok"
+        }
+      ]
+    },
+    "providerMsgCounts": [
+      1,
+      3,
+      5
+    ],
+    "totalSpans": 14
+  },
+  "childFail": {
+    "mode": "childFail",
+    "wallMs": 14175,
+    "settled": "unanswered",
+    "generationTaskIds": [
+      "9",
+      "13",
+      "16"
+    ],
+    "generationTaskCount": 3,
+    "tasks": {
+      "9": [
+        {
+          "phase": "prepare",
+          "attempt": 1,
+          "outcome": "next=request",
+          "spanId": 2,
+          "parentId": 1,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        },
+        {
+          "phase": "request",
+          "attempt": 1,
+          "outcome": "waiting",
+          "spanId": 3,
+          "parentId": 1,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        },
+        {
+          "phase": "tools",
+          "outcome": "done",
+          "spanId": 6,
+          "parentId": 1,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        }
+      ],
+      "13": [
+        {
+          "phase": "prepare",
+          "attempt": 1,
+          "outcome": "next=request",
+          "spanId": 7,
+          "parentId": 6,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        },
+        {
+          "phase": "request",
+          "attempt": 1,
+          "outcome": "waiting",
+          "spanId": 8,
+          "parentId": 6,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        },
+        {
+          "phase": "tools",
+          "outcome": "done",
+          "spanId": 11,
+          "parentId": 6,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        }
+      ],
+      "16": [
+        {
+          "phase": "prepare",
+          "attempt": 1,
+          "outcome": "next=request",
+          "spanId": 12,
+          "parentId": 11,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        },
+        {
+          "phase": "request",
+          "attempt": 1,
+          "outcome": "sleeping",
+          "spanId": 13,
+          "parentId": 11,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        },
+        {
+          "phase": "retry",
+          "attempt": 1,
+          "outcome": "next=prepare",
+          "spanId": 15,
+          "parentId": 11,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        },
+        {
+          "phase": "prepare",
+          "attempt": 2,
+          "outcome": "next=request",
+          "spanId": 16,
+          "parentId": 11,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        },
+        {
+          "phase": "request",
+          "attempt": 2,
+          "outcome": "sleeping",
+          "spanId": 17,
+          "parentId": 11,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        },
+        {
+          "phase": "retry",
+          "attempt": 2,
+          "outcome": "next=prepare",
+          "spanId": 19,
+          "parentId": 11,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        },
+        {
+          "phase": "prepare",
+          "attempt": 3,
+          "outcome": "next=request",
+          "spanId": 20,
+          "parentId": 11,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        },
+        {
+          "phase": "request",
+          "attempt": 3,
+          "outcome": "sleeping",
+          "spanId": 21,
+          "parentId": 11,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        },
+        {
+          "phase": "retry",
+          "attempt": 3,
+          "outcome": "next=prepare",
+          "spanId": 23,
+          "parentId": 11,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        },
+        {
+          "phase": "prepare",
+          "attempt": 4,
+          "outcome": "next=request",
+          "spanId": 24,
+          "parentId": 11,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        },
+        {
+          "phase": "request",
+          "attempt": 4,
+          "spanId": 25,
+          "parentId": 11,
+          "trace": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "parentCtx": "fc3542ce-c07b-4ca9-bd4c-8d3439e76fca:1",
+          "status": "ok"
+        }
+      ]
+    },
+    "providerMsgCounts": [
+      1,
+      3,
+      5,
+      5,
+      5,
+      5
+    ],
+    "totalSpans": 26
+  }
+}
