@@ -250,7 +250,7 @@ P0 收口轮后，除 E4 绑定项外全部证据已齐。以下裁决基于实�
 | P1C Web 闭环 | 骨干完成 | 查询层 + web-profiler DevTools（HTTP API / 双渲染器 / SSE / Chrome Trace 导出）+ T15 多客户端 PASS |
 | P2 归因与对比 | 主体完成 | 基础四类归因 / 快照 diff（CTX-07）/ 增长排行（CTX-05）/ 压缩分析（CMP-03/04）/ attempt 语义 / 异常规则（CTX-08）/ sourceId 下钻（CTX-06）/ T21 对照脚本 |
 | P3 收口 | 主体完成（Windows） | Chrome Trace 导出 / 恢复验证（T13）/ 配置文档 / T19 Linux 待环境 |
-| E4 绑定 | **BLOCKED（外部依赖）** | 宿主仓库未提供：宿主审计、宿主集成验证、E4 条件基线、北极星归因报告终版无法执行 |
+| E4 绑定 | **集成完成（2026-12-30）** | 宿主 = pi-durable-assistant（E:/WorkProjects/pi-durable-assistant，原生 JS Web + durable-workflow 0.2.0）；file: 联调依赖挂本地源码；agent.mjs Harness 挂 telemetry 桥 + dispatch 埋点（PROFILER_MODE 环境变量，默认 timing，off 关闭）；server.mjs 挂 /api/profiler 查询 API 与 /profiler/ DevTools 页面；前端 Profiler 按钮（消息区顶部）；实测 faux 任务 44 事件落盘（workflow.step/attempt/llm.request/tool.execute 全覆盖）、Chrome Trace 导出 23 事件；宿主 commit 1e3091f |
 
 ### 8.1 最终 T 矩阵状态
 
@@ -262,4 +262,4 @@ P0 收口轮后，除 E4 绑定项外全部证据已齐。以下裁决基于实�
 
 ### 8.2 北极星达成状态
 
-第一阶段成功标准（解释 E1 vs E4 性能差距）当前完成度：**基础设施验收通过**（E1-SDK / E1-CLI / E2 / E3-Heap / E3-JSONL 五条件数据齐备，逐层差值可解释：封装层、进程边界、持久化各自成本已有测量）；**业务目标验收**（E4 集成与差距归因终版）被 E4 宿主信息阻塞，宿主确认后即可执行（DevTools 离线回放路径已就绪）。
+第一阶段成功标准（解释 E1 vs E4 性能差距）当前完成度：**基础设施验收通过**（E1-SDK / E1-CLI / E2 / E3-Heap / E3-JSONL 五条件数据齐备）；**E4 宿主已集成并实测**（pi-durable-assistant，faux 任务 44 事件落盘，Profiler Tab 可查看）；**业务目标验收**待用户在真实 Skill 负载下对照 E1 vs E4 数据出归因报告终版（采集与查看链路全部就绪）。
