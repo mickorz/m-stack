@@ -60,7 +60,7 @@ function handleStream(req, res, after) {
 	req.on("close", () => clearInterval(timer));
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
 	const url = new URL(req.url, "http://localhost");
 	const path = url.pathname;
 	try {
@@ -84,6 +84,15 @@ const server = http.createServer((req, res) => {
 			});
 			return sendJson(res, q);
 		}
+		if (path === "/api/export/chrome") {
+			// P3 可选导出：Chrome Trace JSON（Perfetto/Chrome DevTools 可加载）
+			const { events } = readAllEvents(args.spoolDir, args.session);
+			const { assembleSpans, exportChromeTrace } = await import("@mickorz/trace-node");
+			const { spans, running } = assembleSpans(events);
+			const { traceEvents } = exportChromeTrace(spans, running);
+			res.writeHead(200, { "content-type": "application/json", "content-disposition": 'attachment; filename="trace.chrome.json"' });
+			return res.end(JSON.stringify({ traceEvents }));
+		}
 		if (path === "/api/stream") {
 			return handleStream(req, res, Number(url.searchParams.get("after") ?? 0));
 		}
@@ -92,6 +101,9 @@ const server = http.createServer((req, res) => {
 		}
 		if (path === "/bundle.js") {
 			return serveStatic(res, join(here, "dist", "bundle.js"), "text/javascript");
+		}
+		if (path === "/bundle.css") {
+			return serveStatic(res, join(here, "dist", "bundle.css"), "text/css");
 		}
 		if (path === "/api/health") {
 			return sendJson(res, { ok: true, session: args.session, spoolDir: args.spoolDir });

@@ -1,0 +1,31 @@
+{
+  "rounds": 15,
+  "scenarios": "baseline_short（同 mock 时序）",
+  "results": [
+    {
+      "name": "E1-SDK（Pi 直连）",
+      "n": 15,
+      "p50": 116.94,
+      "p95": 199.88
+    },
+    {
+      "name": "E2（pi-adapter 封装）",
+      "n": 15,
+      "p50": 94.44,
+      "p95": 120.05
+    },
+    {
+      "name": "E3（Durable harness）",
+      "n": 15,
+      "p50": 3.45,
+      "p95": 7.2
+    }
+  ],
+  "deltas": {
+    "adapterOverheadP50": -22.5,
+    "note": "E3 为不同执行底座，绝对值不可与 E1/E2 直接归因（执行计划第 2 节边界）；其与 mock 时序的差值才是调度/持久化成本信号"
+  },
+  "unmatched": [
+    "E3 的 prepare/request/retry phase 在 E1/E2 无对应阶段（底座差异，单列不归因）"
+  ]
+}

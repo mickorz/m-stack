@@ -4,6 +4,7 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { TimelineView } from "./components/TimelineView.jsx";
+import { WaterfallAdapter } from "./components/WaterfallAdapter.jsx";
 import { ContextTrend } from "./components/ContextTrend.jsx";
 import { EventsTable } from "./components/EventsTable.jsx";
 
@@ -49,6 +50,7 @@ function useIncrementalEvents() {
 function App() {
 	const snap = useSnapshot();
 	const { events } = useIncrementalEvents();
+	const renderer = new URLSearchParams(window.location.search).get("renderer") ?? "light";
 	if (!snap) return <div className="tip">加载中…</div>;
 	return (
 		<div>
@@ -72,7 +74,10 @@ function App() {
 				</tbody>
 			</table>
 			<h2>Timeline</h2>
-			<TimelineView spans={snap.spans} running={snap.running} />
+			<div className="tip">渲染器：{renderer}（切换：URL 参数 renderer=light | waterfall）</div>
+			{renderer === "waterfall"
+				? <WaterfallAdapter spans={snap.spans} running={snap.running} />
+				: <TimelineView spans={snap.spans} running={snap.running} />}
 			<h2>Context Trend</h2>
 			<ContextTrend snapshots={snap.contextSnapshots} />
 			<h2>Events（增量）</h2>

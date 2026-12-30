@@ -6,3 +6,5 @@ export * from "./worker.js";
 export * from "./sink.js";
 export * from "./query.js";
 export * from "./analyze.js";
+export * from "./context-analysis.js";
+export * from "./chrome-trace.js";
