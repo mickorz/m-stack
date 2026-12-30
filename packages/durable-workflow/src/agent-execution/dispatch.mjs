@@ -5,6 +5,7 @@
 // P5.4-E：Owner fencing 暂缓收紧（496c61f 版本），Attempt 台账导出保留供外层 runner 使用。
 import { defineDoc } from "@earendil-works/pi-durable";
 import { WorkflowRunsDoc, AttemptDoc } from "../workflow/durable-persistence.mjs";
+import { tracedBoundary, setPersistenceProfiler } from "../profiler/boundary.mjs";
 
 // 派发记录文档：dispatchKey → { taskId, conversationId, createdAt }
 export const DispatchDoc = defineDoc({
@@ -40,7 +41,9 @@ export async function updateAttemptStatus(conversation, attemptKey, patch, conte
  * @returns {Promise<{ duplicate: boolean, taskId: string, conversationId?: string }>}
  */
 export async function dispatchInTx(conversation, dispatchKey, factory, context) {
-	return conversation.commit(async (tx) => {
+	// P1B-2 宿主边界埋点：workflow dispatch（profiler 未注入时零成本直通）
+	return tracedBoundary("workflow.step", "workflow.dispatch", { dispatchKey }, async () =>
+	conversation.commit(async (tx) => {
 		// P5.3-C0：原子派发取消判定——dispatchKey 首段即所属 RunId，终态 cancelled 或取消中均拒绝派发
 		const cancelRunId = dispatchKey.split(":")[0];
 		const runs = await tx.doc(WorkflowRunsDoc, conversation.id);
@@ -56,5 +59,5 @@ export async function dispatchInTx(conversation, dispatchKey, factory, context) 
 		const handle = await factory(tx);
 		doc.dispatched[dispatchKey] = { taskId: handle.taskId, conversationId: handle.conversationId, createdAt: Date.now() };
 		return { duplicate: false, taskId: handle.taskId, conversationId: handle.conversationId };
-	}, context);
+	}, context));
 }

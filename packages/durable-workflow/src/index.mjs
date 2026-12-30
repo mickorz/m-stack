@@ -11,3 +11,5 @@ export * from "./agent-execution/policy.mjs";
 export * from "./agent-execution/dispatch.mjs";
 export * from "./agent-execution/runner.mjs";
 export * from "./project-skills.mjs";
+export { createDurableTelemetryBridge } from "./profiler/telemetry-bridge.mjs";
+export { setPersistenceProfiler, clearPersistenceProfiler } from "./profiler/boundary.mjs";

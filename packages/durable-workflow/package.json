@@ -26,7 +26,8 @@
   "dependencies": {
     "@earendil-works/pi-durable": "1.8.0",
     "@earendil-works/pi-schema": "1.8.0",
-    "@mickorz/workflow-core": "0.1.0"
+    "@mickorz/workflow-core": "0.1.0",
+    "@mickorz/trace-core": "^0.1.0"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"

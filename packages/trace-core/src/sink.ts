@@ -36,6 +36,7 @@ export interface TraceSink {
 /** no-op 实现：off 档；构造路径接近零成本（NFR-02） */
 export function createNoopTraceSink(): TraceSink {
 	const noopHandle: SpanHandle = {
+		spanId: "",
 		end: () => {},
 		fail: () => {},
 	};
