@@ -14,6 +14,9 @@ Agent Profiler（docs/2026-12-29-m-stack-agent-profiler-技术需求与集成方
 | agent-prism | OSS-06 | evilmartians/agent-prism | 4fd371b | 可选详情面板与 OTLP 数据格式参考（Alpha，React 19+） |
 | pi-otel | OSS-07 | NikiforovAll/pi-otel | bf00f53 | OTel Span 采集、标准属性参考 |
 | otlp-trace-renderer-react | OSS-10 | SCX-snow/otlp-trace-renderer-react | c3e7110 | OSS-05 不适配时的备用 UI |
+| pi-trace-viewer | 补充 | ZKiteLM/pi-trace-viewer | 5e5f474（v0.2.0） | 实时 Web 观测（会话树/压缩/上下文），架构与本项目已落地实现同构，作实现细节参考 |
+| pi-agent-trace | 补充 | douxin/pi-agent-trace | 2719c4e | Context X-Ray / Diff / Token 三模块为 P2 CTX-06/07 的实现参考（教学定位，零运行时依赖） |
+| pi-provider-trace | 补充 | Dwsy/pi-provider-trace | c6219f4 | globalThis.fetch patch 层解决官方 hook 拿不到流式 body/TTFT 的局限（与 P0-3 发现一致），为 T02 流式边界细化的实现参考；默认 off（patch 属侵入式） |
 
 ## 未引入的引用项
 
@@ -24,4 +27,5 @@ Agent Profiler（docs/2026-12-29-m-stack-agent-profiler-技术需求与集成方
 
 - 复用源码时保留原许可证与版权声明，复用前核实 license / peer dependency / 传递依赖。
 - 升级 submodule 时须重新核实实际 commit 并更新本表与需求文档中的版本记录。
+- 2026-12-30 补充：pi-trace-viewer / pi-agent-trace / pi-provider-trace 三仓库经 raw README 与 git ls-remote 实证后引入；pi-trace-extension（npxcnency-ux）仓库存在但所有 README 变体为 0 字节，功能描述无法证实，**暂缓引入**。
 - 恢复 submodule：`git submodule update --init thirdparties`

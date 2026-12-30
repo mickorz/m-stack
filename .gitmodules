@@ -25,3 +25,12 @@
 	path = thirdparties/pi-context-inspector
 	url = https://github.com/yuriteixeira/pi-context-inspector
 	branch = master
+[submodule "thirdparties/pi-trace-viewer"]
+	path = thirdparties/pi-trace-viewer
+	url = https://github.com/ZKiteLM/pi-trace-viewer
+[submodule "thirdparties/pi-agent-trace"]
+	path = thirdparties/pi-agent-trace
+	url = https://github.com/douxin/pi-agent-trace
+[submodule "thirdparties/pi-provider-trace"]
+	path = thirdparties/pi-provider-trace
+	url = https://github.com/Dwsy/pi-provider-trace
