@@ -32,6 +32,8 @@ function useIncrementalEvents() {
 	const [events, setEvents] = useState([]);
 	const [cursor, setCursor] = useState(0);
 	useEffect(() => {
+		// 无头测试/离线回放可用 ?nosse 关闭流（轮询 snapshot 已覆盖数据展示）
+		if (new URLSearchParams(window.location.search).has("nosse")) return undefined;
 		const es = new EventSource("/api/stream?after=0");
 		es.onmessage = (msg) => {
 			try {
@@ -45,6 +47,22 @@ function useIncrementalEvents() {
 		return () => es.close();
 	}, []);
 	return { events, cursor };
+}
+
+class ErrorBoundary extends React.Component {
+	constructor(props) {
+		super(props);
+		this.state = { error: null };
+	}
+	static getDerivedStateFromError(error) {
+		return { error };
+	}
+	render() {
+		if (this.state.error) {
+			return <pre style={{ color: "#ff9ba3", fontSize: 12, whiteSpace: "pre-wrap" }}>{String(this.state.error.stack || this.state.error)}</pre>;
+		}
+		return this.props.children;
+	}
 }
 
 function App() {
@@ -86,4 +104,4 @@ function App() {
 	);
 }
 
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(<ErrorBoundary><App /></ErrorBoundary>);
