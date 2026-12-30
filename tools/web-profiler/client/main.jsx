@@ -34,17 +34,29 @@ function useIncrementalEvents() {
 	useEffect(() => {
 		// 无头测试/离线回放可用 ?nosse 关闭流（轮询 snapshot 已覆盖数据展示）
 		if (new URLSearchParams(window.location.search).has("nosse")) return undefined;
-		const es = new EventSource("/api/stream?after=0");
-		es.onmessage = (msg) => {
-			try {
-				const data = JSON.parse(msg.data);
-				if (Array.isArray(data.events) && data.events.length > 0) {
-					setEvents((prev) => [...prev.slice(-2000), ...data.events].slice(-3000)); // UI 上限（T18 不无限增长）
-					setCursor(data.cursor);
-				}
-			} catch { /* 坏帧跳过 */ }
+		// SSE 延迟到 window load 之后建立：未结束的流请求会让标签页一直转圈（看起来像打不开）
+		let es = null;
+		let cancelled = false;
+		const start = () => {
+			if (cancelled) return;
+			es = new EventSource("/api/stream?after=0");
+			es.onmessage = (msg) => {
+				try {
+					const data = JSON.parse(msg.data);
+					if (Array.isArray(data.events) && data.events.length > 0) {
+						setEvents((prev) => [...prev.slice(-2000), ...data.events].slice(-3000)); // UI 上限（T18 不无限增长）
+						setCursor(data.cursor);
+					}
+				} catch { /* 坏帧跳过 */ }
+			};
 		};
-		return () => es.close();
+		if (document.readyState === "complete") start();
+		else window.addEventListener("load", start, { once: true });
+		return () => {
+			cancelled = true;
+			if (es) es.close();
+			window.removeEventListener("load", start);
+		};
 	}, []);
 	return { events, cursor };
 }
