@@ -188,7 +188,7 @@ CLI 侧两条采集通道分工明确：
 | 任务 | 状态 | 阻塞项 |
 |---|---|---|
 | P0-R1 压缩动态验证 | **完成**（CLI 四场景 + Durable 三模式含失败状态机） | — |
-| P0-R2 子 Agent 因果 | **主体完成**（并发同名/嵌套/失败重试/父上下文增长） | 恢复后 trace 延续完整验证随 E4（JSONL 重启场景）补齐 |
+| P0-R2 子 Agent 因果 | **完成**（并发同名/嵌套/失败重试/父上下文增长 + JSONL 重启恢复实证：resumed=true 标记、attempt 不重复、同 trace 延续） | — |
 | P0-R3 基准口径修正 | **完成**（条件重命名 + E1-CLI + E3-JSONL） | 完整 durable-workflow 调度链路随 E4 |
 | P0-R4 冷热分离与双轮重复 | **完成**（benchmark.md 第 5 节：E1 热路径省 33ms；Durable 热路径 3~5ms 已入计时噪声区） | — |
 | P0-R5 采集策略冻结 | **完成**（3.7 节已冻结） | — |
@@ -210,3 +210,32 @@ P0 收口轮后，除 E4 绑定项外全部证据已齐。以下裁决基于实�
 | D-G（新增） | **Profiler 先基于锁定版本现状（1.3.0 / 1.8.0）开发，不等待 S1**：trace-core / trace-node 对 SDK 零依赖不受升级影响；adapter 侧接入代码在 S1 完成后按升级后版本适配 | 避免 S1 与 P1B 串行等待；trace-core 零依赖设计使该并行安全 | 默认通过，待确认 |
 
 待确认项集中在：D-A 执行时机（是否本轮启动 S1）、D-B 拆包确认、E4 宿主仓库地址。以上未确认前，P1A（trace-core / trace-node）不受影响，按计划开工。
+
+## 7. 实现进度与 T 矩阵状态（P1A~P1C 骨干 + P2 部分收口后）
+
+### 7.1 已落地实现（commit 4b92fc6 ~ 最新）
+
+| 交付物 | 内容 | 验证 |
+|---|---|---|
+| packages/trace-core | schema v1 / ID / Clock / TraceSink / no-op / 三档开关；零 npm 依赖 | 13 测试 |
+| packages/trace-node | 有界队列 / 异步 worker / JSONL spool（轮转/磁盘满降级/符号链接拒绝）/ 入口脱敏 / 查询层（分页/snapshot/增量 tail）/ P2 归因分析（diff/排行/压缩/attempt） | 24 测试 |
+| pi-adapter profiler | session-tracer 双通道桥 + createCliProfiler 工厂 + PiAgentAdapter 可选接线（off 零成本） | E2-1 全链路 16 事件实测 |
+| durable-workflow profiler | telemetry-bridge（原生 span 直通）+ dispatch 边界埋点 + 模块级注入模式 | E3-1 全链路 29 事件实测 |
+| tools/web-profiler | HTTP 查询 API（runs/snapshot/events/stream）+ React 页面（Timeline 双渲染器含 waterfall 薄适配、ContextTrend、EventsTable）+ SSE 增量 | 端到端 API/页面验证 |
+| 恢复验证 | JSONL storage 崩溃恢复场景：resumed=true 标记、attempt 不重复、同 trace 延续、6 分片持久化 | verify-resume-trace.mjs |
+
+### 7.2 T 矩阵当前状态（P1B 验收视角）
+
+| 状态 | T 编号 | 说明 |
+|---|---|---|
+| 已通过（动态证据） | T01 T03 T04 T05（durable 侧+CLI 侧）T06 T10 T12 T13 T14 T20（verify 回归）| 事件配对/异常路径/工具/多 Agent/attempt/压缩/口径/恢复/故障隔离/业务回归 |
+| 部分通过 | T02（thinking 边界：llm.thinking 点事件已采，流式区间细化待 P1B 收尾）T07（resultBytes 已采，token 换算口径待适配）T15（SSE 增量+重连已实现，多客户端压测未做）| 收尾项明确 |
+| 未执行 | T08 T09 T11 T16 T17（完整 12 条件）T18 T19（Linux）T21 T22 | 依赖 E4 / P2 余项 / Linux 环境 |
+| BLOCKED | T21 的 E4 侧、T16 宿主授权联动 | E4 宿主仓库待确认 |
+
+### 7.3 剩余待办（按阶段）
+
+- **P1C 余项**：waterfall 薄适配器已接入（renderer=waterfall 切换）；宿主集成（E4 BLOCKED）；多客户端 SSE 压测（T15）
+- **P2 余项**：CTX-03 分类全集细化（基础四类已采）、CTX-06 文件级下钻、CTX-08 异常规则、T21 对照工作负载、T22 数据完整性展示细化
+- **P3 余项**：Linux 平台跑测（T19）、AB 四条件完整报告（P0-R4 已补部分）、Chrome Trace / OTel 可选导出、配置文档
+- **E4 绑定**：宿主审计、宿主集成验证、E4 条件基线与北极星归因报告终版

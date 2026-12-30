@@ -5,3 +5,4 @@ export * from "./spool.js";
 export * from "./worker.js";
 export * from "./sink.js";
 export * from "./query.js";
+export * from "./analyze.js";
