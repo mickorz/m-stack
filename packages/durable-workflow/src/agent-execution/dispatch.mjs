@@ -58,6 +58,8 @@ export async function dispatchInTx(conversation, dispatchKey, factory, context) 
 		}
 		const handle = await factory(tx);
 		doc.dispatched[dispatchKey] = { taskId: handle.taskId, conversationId: handle.conversationId, createdAt: Date.now() };
+		// Profiler 对话关联：dispatch 创建的 taskId 归属该 conversation（宿主经 globalThis 注入钩子）
+		if (handle.taskId != null && handle.conversationId != null) globalThis.__profilerSetTaskConv?.(handle.taskId, handle.conversationId);
 		return { duplicate: false, taskId: handle.taskId, conversationId: handle.conversationId };
 	}, context));
 }

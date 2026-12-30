@@ -50,11 +50,19 @@ export function createDurableTelemetryBridge({ sink, identity }) {
 		return { ...base, conversationId, attempt };
 	};
 
+	// 身份继承（P0-R2 因果贯通）：嵌套子 span 沿用父 span 的身份——
+	// pi.durable.submit 带 conversation.id，其嵌套的 phase / ai.request 子 span 属性里没有 conversation 维度，
+	// 不继承的话会全部回退到宿主默认身份（实测 330 span 落在 "assistant" 的根因）。
+	const identityBySpanId = new Map();
+
 	const startSpanInternal = (options, callback, parentHandle) => {
 		const attrs = { ...(options.attributes ?? {}) };
 		const spanKind = mapSpanKind(options.name, attrs);
-		const spanIdentity = resolveIdentity(attrs);
+		const parentIdentity = parentHandle?.spanId != null ? identityBySpanId.get(parentHandle.spanId) : undefined;
+		const spanIdentity = parentIdentity ?? resolveIdentity(attrs);
 		const handle = sink.startSpan(spanIdentity, spanKind, options.name, scalarAttrs(attrs), parentHandle?.spanId);
+		identityBySpanId.set(handle.spanId, spanIdentity);
+		if (identityBySpanId.size > 20000) identityBySpanId.clear(); // 防长会话无限增长（T18）
 		let endStatus = "ok";
 		let endAttrs = {};
 		const telemetrySpan = {

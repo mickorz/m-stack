@@ -28,27 +28,6 @@ function useSnapshot(focusTraceId) {
 	return snap;
 }
 
-// 全量 runs（对话选择器数据源；不过滤）
-function useAllRuns() {
-	const [runs, setRuns] = useState([]);
-	useEffect(() => {
-		let alive = true;
-		const poll = async () => {
-			try {
-				const r = await fetch("/api/runs");
-				if (alive && r.ok) setRuns((await r.json()).runs ?? []);
-			} catch { /* 断线容忍 */ }
-		};
-		poll();
-		const timer = setInterval(poll, 2000);
-		return () => {
-			alive = false;
-			clearInterval(timer);
-		};
-	}, []);
-	return runs;
-}
-
 function useIncrementalEvents() {
 	const [events, setEvents] = useState([]);
 	const [cursor, setCursor] = useState(0);
@@ -89,8 +68,8 @@ class ErrorBoundary extends React.Component {
 function App() {
 	const urlParams = new URLSearchParams(window.location.search);
 	const renderer = urlParams.get("renderer") ?? "light";
-	const [selectedTrace, setSelectedTrace] = useState(urlParams.get("traceId") ?? "");
-	const allRuns = useAllRuns();
+	// 页面完全由 URL 驱动：宿主会话列表 ⚡ 链接自带 traceId=conv-<会话号>，打开即聚焦该对话
+	const selectedTrace = urlParams.get("traceId") ?? "";
 	const snap = useSnapshot(selectedTrace || null);
 	const { events } = useIncrementalEvents();
 	if (!snap) return <div className="tip">加载中…</div>;
@@ -104,15 +83,7 @@ function App() {
 		<div>
 			<h1>Agent Profiler DevTools</h1>
 			<div className="tip">
-				<span style={{ marginRight: 12 }}>
-					对话：
-					<select value={selectedTrace} onChange={(e) => setSelectedTrace(e.target.value)} style={{ background: "#1a2130", color: "#d7dde6", border: "1px solid #2a3242", padding: "2px 6px" }}>
-						<option value="">（全部对话）</option>
-						{allRuns.map((r) => (
-							<option key={r.traceId} value={r.traceId}>{String(r.traceId).replace(/^conv-/, "会话 ")} · {r.spanCount} spans · {r.wallMs}ms</option>
-						))}
-					</select>
-				</span>
+				<span className="badge">{selectedTrace ? `聚焦对话：${String(selectedTrace).replace(/^conv-/, "#")}` : "全部对话（从会话列表 ⚡ 进入可聚焦单个对话）"}</span>
 				事件 {snap.totalEvents} · 区间 {snap.spans.length} · 运行中 {snap.running.length} · 孤儿 {snap.orphans}
 				{snap.partial && <span style={{ color: "#d6a53f" }}> · partial（badLines={snap.badLines}）</span>}
 			</div>
