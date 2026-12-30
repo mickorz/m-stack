@@ -263,3 +263,17 @@ P0 收口轮后，除 E4 绑定项外全部证据已齐。以下裁决基于实�
 ### 8.2 北极星达成状态
 
 第一阶段成功标准（解释 E1 vs E4 性能差距）当前完成度：**基础设施验收通过**（E1-SDK / E1-CLI / E2 / E3-Heap / E3-JSONL 五条件数据齐备）；**E4 宿主已集成并实测**（pi-durable-assistant，faux 任务 44 事件落盘，Profiler Tab 可查看）；**业务目标验收**待用户在真实 Skill 负载下对照 E1 vs E4 数据出归因报告终版（采集与查看链路全部就绪）。
+
+## 8.1 补充审计（2026-12-30）：Pi 生态轨迹类项目第二轮调研
+
+外部调研（ChatGPT 生成，经逐项实证）新增 5 个仓库的核实结论：
+
+| 仓库 | 实证结果 | 评估 |
+|---|---|---|
+| ZKiteLM/pi-trace-viewer | 真实（v0.2.0，README 详实） | 架构与本项目已落地方案同构（hooks→内存→Web UI→JSONL），无重大增量；作实现细节参考 |
+| douxin/pi-agent-trace | 真实（零运行时依赖，教学定位） | **Context X-Ray / Diff / Token 三模块是 P2 CTX-06/07 的直接实现参考**（我们 P1B-4 仅覆盖 request 级总量与基础分类） |
+| Dwsy/pi-provider-trace | 真实（质量高，默认 off） | **globalThis.fetch patch 层是 T02 流式边界细化（live deltas / 精确 TTFT / raw headers）的实现路径**——其 README 对官方 hook 局限的分析与本项目 P0-3 发现完全一致（after_provider_response 无 body、无流式 delta）；patch 属侵入式，必须保持默认关闭 |
+| aaroncarry/pi-session-tracer | 已在 P0-2 审计（thirdparties 既有） | 无新增 |
+| npxcnency-ux/pi-trace-extension | 仓库存在但**所有 README 变体 0 字节**，功能描述无法证实 | **暂缓引入**；外部调研声称的功能（三栏 Web、/trace 命令）未经证实，不得据此决策 |
+
+**架构结论**：外部调研建议的"统一轨迹面板"五大能力（Trajectory / Agent Tree / Context Inspector / Performance / Web UI）在本项目 P1A~P1C 已全部落地并有动态验证证据；三个新参考仓库定位为 **P2/P3 深化项的源码参考**（进入 thirdparties，非运行时依赖），不新建 agent-profiler-ui 包（web-profiler 已承担）。映射：T02 流式细化 → pi-provider-trace fetch patch；CTX-06/07 上下文透视与 Diff → pi-agent-trace X-Ray/Diff。
