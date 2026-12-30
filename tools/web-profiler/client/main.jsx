@@ -1,0 +1,84 @@
+// web-profiler DevTools 页面入口
+// 数据流：/api/snapshot（500ms 轮询）+ /api/stream（SSE 增量，T15 断线由 EventSource 自动重连 + cursor 补齐）
+// 组件均走 props（可嵌入标准）；此处仅做数据获取与布局
+import React, { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { TimelineView } from "./components/TimelineView.jsx";
+import { ContextTrend } from "./components/ContextTrend.jsx";
+import { EventsTable } from "./components/EventsTable.jsx";
+
+function useSnapshot() {
+	const [snap, setSnap] = useState(null);
+	useEffect(() => {
+		let alive = true;
+		const poll = async () => {
+			try {
+				const r = await fetch("/api/snapshot");
+				if (alive && r.ok) setSnap(await r.json());
+			} catch { /* 断线容忍：下一轮重试 */ }
+		};
+		poll();
+		const timer = setInterval(poll, 500);
+		return () => {
+			alive = false;
+			clearInterval(timer);
+		};
+	}, []);
+	return snap;
+}
+
+function useIncrementalEvents() {
+	const [events, setEvents] = useState([]);
+	const [cursor, setCursor] = useState(0);
+	useEffect(() => {
+		const es = new EventSource("/api/stream?after=0");
+		es.onmessage = (msg) => {
+			try {
+				const data = JSON.parse(msg.data);
+				if (Array.isArray(data.events) && data.events.length > 0) {
+					setEvents((prev) => [...prev.slice(-2000), ...data.events].slice(-3000)); // UI 上限（T18 不无限增长）
+					setCursor(data.cursor);
+				}
+			} catch { /* 坏帧跳过 */ }
+		};
+		return () => es.close();
+	}, []);
+	return { events, cursor };
+}
+
+function App() {
+	const snap = useSnapshot();
+	const { events } = useIncrementalEvents();
+	if (!snap) return <div className="tip">加载中…</div>;
+	return (
+		<div>
+			<h1>Agent Profiler DevTools</h1>
+			<div className="tip">
+				事件 {snap.totalEvents} · runs {snap.runs.length} · 区间 {snap.spans.length} · 运行中 {snap.running.length} · 孤儿 {snap.orphans}
+				{snap.partial && <span style={{ color: "#d6a53f" }}> · partial（badLines={snap.badLines}）</span>}
+			</div>
+			<h2>Runs</h2>
+			<table>
+				<thead><tr><th>traceId</th><th>agentIds</th><th>spans</th><th>wallMs</th></tr></thead>
+				<tbody>
+					{snap.runs.map((r) => (
+						<tr key={r.traceId}>
+							<td style={{ fontFamily: "monospace", fontSize: 11 }}>{r.traceId.slice(0, 20)}</td>
+							<td>{r.agentIds.join(", ")}</td>
+							<td>{r.spanCount}</td>
+							<td>{r.wallMs}</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+			<h2>Timeline</h2>
+			<TimelineView spans={snap.spans} running={snap.running} />
+			<h2>Context Trend</h2>
+			<ContextTrend snapshots={snap.contextSnapshots} />
+			<h2>Events（增量）</h2>
+			<EventsTable events={events} />
+		</div>
+	);
+}
+
+createRoot(document.getElementById("root")).render(<App />);

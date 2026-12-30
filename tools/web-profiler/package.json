@@ -1,0 +1,24 @@
+{
+	"name": "@mickorz/web-profiler",
+	"version": "0.1.0",
+	"description": "Agent Profiler DevTools: standalone viewer (HTTP query API + React page) over trace-node JSONL spool. Embeddable trace-ui components ship here first; promotion to standalone package decided at P2 interface freeze.",
+	"type": "module",
+	"license": "MIT",
+	"private": true,
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"build": "node scripts/build.mjs",
+		"start": "node server.mjs"
+	},
+	"dependencies": {
+		"@mickorz/trace-core": "^0.1.0",
+		"@mickorz/trace-node": "^0.1.0",
+		"react": "^18.3.1",
+		"react-dom": "^18.3.1"
+	},
+	"devDependencies": {
+		"esbuild": "^0.24.0"
+	}
+}
