@@ -34,3 +34,6 @@
 [submodule "thirdparties/pi-provider-trace"]
 	path = thirdparties/pi-provider-trace
 	url = https://github.com/Dwsy/pi-provider-trace
+[submodule "thirdparties/pi-trace-extension"]
+	path = thirdparties/pi-trace-extension
+	url = https://github.com/npxcnency-ux/pi-trace-extension

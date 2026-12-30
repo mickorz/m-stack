@@ -17,6 +17,7 @@ Agent Profiler（docs/2026-12-29-m-stack-agent-profiler-技术需求与集成方
 | pi-trace-viewer | 补充 | ZKiteLM/pi-trace-viewer | 5e5f474（v0.2.0） | 实时 Web 观测（会话树/压缩/上下文），架构与本项目已落地实现同构，作实现细节参考 |
 | pi-agent-trace | 补充 | douxin/pi-agent-trace | 2719c4e | Context X-Ray / Diff / Token 三模块为 P2 CTX-06/07 的实现参考（教学定位，零运行时依赖） |
 | pi-provider-trace | 补充 | Dwsy/pi-provider-trace | c6219f4 | globalThis.fetch patch 层解决官方 hook 拿不到流式 body/TTFT 的局限（与 P0-3 发现一致），为 T02 流式边界细化的实现参考；默认 off（patch 属侵入式） |
+| pi-trace-extension | 补充 | npxcnency-ux/pi-trace-extension | 5441bcc（v0.1.16） | Session/step 分层追踪（step_end 聚合 thinking+text+toolCalls+usage）、JSONL 按会话落盘、三栏 Web 检查器（Python 渲染）；Fail-open 设计与本项目 NFR-10 同理念。仓库无 README，项目自述见其 CLAUDE.md |
 
 ## 未引入的引用项
 
@@ -27,5 +28,5 @@ Agent Profiler（docs/2026-12-29-m-stack-agent-profiler-技术需求与集成方
 
 - 复用源码时保留原许可证与版权声明，复用前核实 license / peer dependency / 传递依赖。
 - 升级 submodule 时须重新核实实际 commit 并更新本表与需求文档中的版本记录。
-- 2026-12-30 补充：pi-trace-viewer / pi-agent-trace / pi-provider-trace 三仓库经 raw README 与 git ls-remote 实证后引入；pi-trace-extension（npxcnency-ux）仓库存在但所有 README 变体为 0 字节，功能描述无法证实，**暂缓引入**。
+- 2026-12-30 补充：pi-trace-viewer / pi-agent-trace / pi-provider-trace 经 raw README 实证后引入；pi-trace-extension 仓库无 README（所有变体 0 字节），曾误判"空壳暂缓"——经浅克隆核实为真实活跃项目（v0.1.16，含扩展源码/Python 渲染器/Web 检查器），已引入。**教训：仓库无 README ≠ 空壳，必须克隆看实际内容再下结论**。
 - 恢复 submodule：`git submodule update --init thirdparties`
