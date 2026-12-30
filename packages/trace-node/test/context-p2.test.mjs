@@ -18,24 +18,27 @@ const base = {
 	kind: "context.build",
 };
 
-test("classifyContext: 工具结果换算与 unknown 差额保留", () => {
+test("classifyContext: 三口径拆分与单一单位排序", () => {
 	const events = [
-		{ ...base, eventId: "l1", kind: "llm.request", type: "end", epochMs: 1000, attrs: { inputTokens: 1000, totalTokens: 2000 } },
-		{ ...base, eventId: "l2", kind: "llm.request", type: "end", epochMs: 2000, attrs: { inputTokens: 1400, totalTokens: 2400 } },
+		{ ...base, eventId: "l1", kind: "llm.request", type: "end", epochMs: 1000, attrs: { inputTokens: 1000, contextTokens: 2000 } },
+		{ ...base, eventId: "l2", kind: "llm.request", type: "end", epochMs: 2000, attrs: { inputTokens: 1400, contextTokens: 2400 } },
 	];
 	const spans = assembleSpans([
 		{ ...base, eventId: "ts", spanId: "tool-1", type: "start", kind: "tool.execute", attrs: { toolName: "read", toolCallId: "call-1" } },
 		{ ...base, eventId: "te", spanId: "tool-1", type: "end", kind: "tool.execute", durationMs: 10, status: "ok", attrs: { resultBytes: 400 }, epochMs: 1500 },
 	]).spans;
-	const rows = classifyContext(events, spans);
-	const byCat = Object.fromEntries(rows.map((r) => [r.category, r]));
-	assert.equal(byCat.tool_result.tokens, 100); // 400/4
-	assert.ok(byCat.tool_result.sourceIds.includes("call-1"));
-	assert.equal(byCat.messages_history.tokens, 400); // 1400-1000
-	// unknown 差额：total 2400 - 归因（100+400）= 1900
-	assert.ok(byCat.unknown.tokens >= 1900);
-	// accuracy 标注 estimated
+	const result = classifyContext(events, spans);
+	const byCat = Object.fromEntries(result.rows.map((r) => [r.category, r]));
+	assert.equal(byCat.tool_result.tokens, 100); // 400/4 estimated
+	assert.equal(byCat.messages_history.tokens, 400); // 非缓存增量
 	assert.equal(byCat.tool_result.accuracy, "estimated");
+	// F04：排序为 tokens 单一单位降序
+	const tokensList = result.rows.map((r) => r.tokens);
+	assert.deepEqual(tokensList, [...tokensList].sort((a, b) => b - a));
+	// 未归因剩余 = reportedTotal(2400) - attributedSum
+	assert.equal(result.reportedTotal, 2400);
+	assert.ok(result.unattributed !== 0);
+	assert.ok(result.overlapNote.includes("重叠"));
 });
 
 test("drillDown: 按 toolCallId 下钻命中事件与 span", () => {

@@ -24,7 +24,37 @@ export interface CategoryRow {
  * - unknown：无法归因的增量（诚实保留）
  * 口径说明：分类为估算（estimated）除非 provider 明确报告分类（当前无 provider 支持）。
  */
-export function classifyContext(events: TraceEvent[], spans: AssembledSpan[]): CategoryRow[] {
+export interface CategoryRow {
+	category: string;
+	tokens: number;
+	/** 数据来源置信：reported（provider 报告）/ estimated（估算）/ unknown */
+	accuracy: "reported" | "estimated" | "unknown";
+	/** 关联来源（toolCallId / spanId / 文件路径等，可下钻键） */
+	sourceIds: string[];
+}
+
+export interface ClassificationResult {
+	/** 分类行（按 tokens 降序；单一单位排序，不混字节） */
+	rows: CategoryRow[];
+	/** provider 报告的总量（口径基准） */
+	reportedTotal: number;
+	/** 已归因分类之和（注意：tool_result 估算与 messages_history 增量口径存在重叠，见 overlapNote） */
+	attributedSum: number;
+	/** 未归因剩余 = reportedTotal - attributedSum（可为负：估算高估） */
+	unattributed: number;
+	/** 口径重叠说明（诚实标注，不掩盖） */
+	overlapNote: string;
+}
+
+/**
+ * CTX-03/CTX-05 分类（F04 修正版）：
+ * - tool_result：span attrs.resultBytes ÷4 换算 token（estimated）；
+ * - messages_history：相邻 llm 请求的 inputTokens 非缓存增量；
+ * - 【口径重叠警告】下一轮请求的 input 增量本身包含此前工具结果——两行不可相加当作总增长，
+ *   分别列出供人工对照；unattributed 以 provider 报告总量为基准计算。
+ * - 排序单一 tokens 单位（P1-1 修正：字节与 token 不相加）。
+ */
+export function classifyContext(events: TraceEvent[], spans: AssembledSpan[]): ClassificationResult {
 	const rows = new Map<string, CategoryRow>();
 	const row = (category: string, accuracy: CategoryRow["accuracy"] = "estimated"): CategoryRow => {
 		const r = rows.get(category) ?? { category, tokens: 0, accuracy, sourceIds: [] };
@@ -32,12 +62,17 @@ export function classifyContext(events: TraceEvent[], spans: AssembledSpan[]): C
 		return r;
 	};
 
-	// system prompt（持久化 entries 形态中的 system message entry；由查询层传入 events 时已含）
-	const systemBytes = events
-		.filter((e) => (e as unknown as Record<string, unknown>).message != null && String((e as unknown as Record<string, unknown>).message).includes('"role":"system"')).length;
-	if (systemBytes > 0) row("system_prompt", "estimated").sourceIds.push(`system_entries:${systemBytes}`);
+	// system prompt（持久化 entries 形态中的 system message entry）
+	const systemEntries = events.filter((e) => {
+		const msg = (e as unknown as Record<string, unknown>).message;
+		return msg != null && JSON.stringify(msg).includes('"role":"system"');
+	});
+	if (systemEntries.length > 0) {
+		const r = row("system_prompt", "estimated");
+		r.sourceIds.push(`system_entries:${systemEntries.length}`);
+	}
 
-	// 工具结果（resultBytes 换算 token 估算：字节÷4，标注 estimated）
+	// 工具结果（resultBytes 换算 token，estimated）
 	for (const s of spans) {
 		if (s.kind === "tool.execute") {
 			const bytes = Number(s.attrs?.resultBytes ?? 0);
@@ -49,13 +84,13 @@ export function classifyContext(events: TraceEvent[], spans: AssembledSpan[]): C
 		}
 	}
 
-	// llm input 增量 → messages_history（相邻请求增量，非工具轮次部分无法拆分时整体计入）
+	// messages_history：相邻 llm 请求的非缓存 input 增量（F03 统一字段后 CLI/Durable 同口径）
 	const llmEnds = events
-		.filter((e) => e.kind === "llm.request" && e.type === "end" && Number((e.attrs as Record<string, unknown> | undefined)?.inputTokens ?? 0) > 0)
+		.filter((e) => e.kind === "llm.request" && e.type === "end" && Number((e.attrs as unknown as Record<string, unknown> | undefined)?.inputTokens ?? 0) > 0)
 		.sort((a, b) => a.epochMs - b.epochMs);
 	let prev: number | null = null;
 	for (const e of llmEnds) {
-		const input = Number((e.attrs as Record<string, unknown>).inputTokens);
+		const input = Number((e.attrs as unknown as Record<string, unknown>).inputTokens);
 		if (prev != null && input - prev > 0) {
 			row("messages_history").tokens += input - prev;
 			row("messages_history").sourceIds.push(e.spanId);
@@ -63,16 +98,20 @@ export function classifyContext(events: TraceEvent[], spans: AssembledSpan[]): C
 		prev = input;
 	}
 
-	// unknown：总量（provider 报告）与已归因分类的差额（诚实保留差额，不强行精确）
+	// 以 provider 报告总量为基准计算未归因剩余
 	const lastUsage = llmEnds.at(-1);
-	const totalReported = Number((lastUsage?.attrs as Record<string, unknown> | undefined)?.totalTokens ?? 0);
-	if (totalReported > 0) {
-		const attributed = [...rows.values()].reduce((a, r) => a + r.tokens, 0);
-		const unknown = totalReported - attributed;
-		if (unknown > 0) row("unknown", "estimated").tokens += unknown;
-		else row("reported_total", "reported").tokens += totalReported;
-	}
-	return [...rows.values()];
+	const reportedTotal = Number((lastUsage?.attrs as unknown as Record<string, unknown> | undefined)?.contextTokens ?? (lastUsage?.attrs as unknown as Record<string, unknown> | undefined)?.totalTokens ?? 0);
+	const attributedSum = [...rows.values()].reduce((a, r) => a + r.tokens, 0);
+	const unattributed = reportedTotal > 0 ? reportedTotal - attributedSum : 0;
+
+	const sortedRows = [...rows.values()].sort((a, b) => b.tokens - a.tokens); // 单一 tokens 单位降序
+	return {
+		rows: sortedRows,
+		reportedTotal,
+		attributedSum,
+		unattributed,
+		overlapNote: "tool_result(估算) 与 messages_history(增量) 口径存在重叠——增量已含此前工具结果，两行不可相加当总增长；以 reportedTotal 与 unattributed 为准",
+	};
 }
 
 // ---------- CTX-06 sourceId 下钻 ----------
@@ -105,68 +144,5 @@ export function drillDown(events: TraceEvent[], spans: AssembledSpan[], sourceId
 	return { events: matchedEvents, spans: matchedSpans };
 }
 
-// ---------- CTX-08 异常规则 ----------
+// 异常规则（CTX-08）实现已收敛至 analyze.ts 的 detectAnomalies（含 F02 contextSeries 隔离）
 
-export interface AnomalyRule {
-	/** 单次增长 >= N tokens（上下文快照可比增量） */
-	growthTokensAtLeast?: number;
-	/** 占用 >= 百分比（contextWindow 的 %） */
-	usagePercentAtLeast?: number;
-	/** 连续增长轮数（连续正增长快照数） */
-	consecutiveGrowthRounds?: number;
-}
-
-export interface AnomalyFinding {
-	rule: string;
-	detail: string;
-	epochMs: number;
-}
-
-/**
- * CTX-08 可配置异常规则：默认阈值仅为示例（可调整，非业务压缩阈值——需求文档 5.2 CTX-08）。
- */
-export function detectAnomalies(snapshots: TraceEvent[], rules: AnomalyRule = { growthTokensAtLeast: 8192, usagePercentAtLeast: 80, consecutiveGrowthRounds: 3 }): AnomalyFinding[] {
-	const findings: AnomalyFinding[] = [];
-	const sorted = [...snapshots].sort((a, b) => a.epochMs - b.epochMs);
-	const usedOf = (e: TraceEvent) => Number((e as unknown as Record<string, unknown>).usedTokens ?? 0);
-	const windowOf = (e: TraceEvent) => Number((e as unknown as Record<string, unknown>).contextWindowTokens ?? 0);
-
-	if (rules.growthTokensAtLeast != null) {
-		for (const [i, curr] of sorted.entries()) {
-			if (i === 0) continue;
-			const prev = sorted[i - 1]!;
-			const delta = usedOf(curr) - usedOf(prev);
-			if (delta >= rules.growthTokensAtLeast) {
-				findings.push({ rule: `growth>=${rules.growthTokensAtLeast}`, detail: `单次增长 ${delta} tokens`, epochMs: curr.epochMs });
-			}
-		}
-	}
-	if (rules.usagePercentAtLeast != null) {
-		for (const e of sorted) {
-			const win = windowOf(e);
-			const used = usedOf(e);
-			if (win > 0 && (used / win) * 100 >= rules.usagePercentAtLeast) {
-				findings.push({ rule: `usage>=${rules.usagePercentAtLeast}%`, detail: `占用 ${(used / win * 100).toFixed(1)}%`, epochMs: e.epochMs });
-			}
-		}
-	}
-	if (rules.consecutiveGrowthRounds != null && rules.consecutiveGrowthRounds > 1) {
-		let streak = 0;
-		for (const [i, curr] of sorted.entries()) {
-			if (i === 0) {
-				streak = 0;
-				continue;
-			}
-			if (usedOf(curr) > usedOf(sorted[i - 1]!)) {
-				streak += 1;
-				if (streak >= rules.consecutiveGrowthRounds) {
-					findings.push({ rule: `consecutiveGrowth>=${rules.consecutiveGrowthRounds}`, detail: `连续 ${streak} 轮增长`, epochMs: curr.epochMs });
-					streak = 0; // 一轮报警后重新计数，避免连续刷屏
-				}
-			} else {
-				streak = 0;
-			}
-		}
-	}
-	return findings;
-}

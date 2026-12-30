@@ -48,16 +48,45 @@ export function listSpoolFiles(spoolDir: string, sessionId: string): SpoolFileIn
 	}
 }
 
+interface ReadCacheEntry {
+	filesKey: string;
+	events: TraceEvent[];
+	badLines: number;
+}
+
+/** F06：readAllEvents 结果缓存——spool 文件集合/大小/mtime 未变时复用，避免每次全量重读重析 */
+const readCache = new Map<string, ReadCacheEntry>();
+
 /** 读取某会话全部事件；跨 producer 分片合并后按 (epochMs, sequence, eventId) 排序 */
 export function readAllEvents(spoolDir: string, sessionId: string): { events: TraceEvent[]; badLines: number } {
+	const files = listSpoolFiles(spoolDir, sessionId);
+	let filesKey = "";
+	try {
+		filesKey = files.map((f) => {
+			const st = statSync(f.path);
+			return `${f.file}:${f.bytes}:${st.mtimeMs}`;
+		}).join("|");
+	} catch {
+		filesKey = `${files.length}`;
+	}
+	const cacheKey = `${spoolDir}\n${sessionId}`;
+	const cached = readCache.get(cacheKey);
+	if (cached && cached.filesKey === filesKey) return { events: cached.events, badLines: cached.badLines };
+
 	const all: TraceEvent[] = [];
 	let badLines = 0;
-	for (const f of listSpoolFiles(spoolDir, sessionId)) {
+	for (const f of files) {
 		const { events, badLines: bad } = parseJsonlFile(f.path);
 		all.push(...events);
 		badLines += bad;
 	}
 	all.sort((a, b) => a.epochMs - b.epochMs || a.sequence - b.sequence || String(a.eventId).localeCompare(String(b.eventId)));
+	// 缓存上限：只保留最新 8 个会话（DevTools/宿主均为少会话场景）
+	if (readCache.size >= 8) {
+		const first = readCache.keys().next().value;
+		if (first != null) readCache.delete(first);
+	}
+	readCache.set(cacheKey, { filesKey, events: all, badLines });
 	return { events: all, badLines };
 }
 

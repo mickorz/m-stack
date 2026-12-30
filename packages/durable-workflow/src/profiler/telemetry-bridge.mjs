@@ -4,6 +4,8 @@
 // 宿主用法：Harness.open(storage, { ..., telemetry: createDurableTelemetryBridge({ sink, identity }) }, context)
 // 红线（P0-R5）：不向 Provider 传播内部 trace 标识；此桥只消费 durable 内部 span，不做 header 注入。
 
+import { normalizeUsage } from "@mickorz/trace-core";
+
 const SCALAR = (v) => {
 	if (typeof v === "string") return v.length > 512 ? v.slice(0, 512) : v;
 	if (typeof v === "number" || typeof v === "boolean") return v;
@@ -93,12 +95,17 @@ export function createDurableTelemetryBridge({ sink, identity }) {
 			try {
 				const result = await callback(telemetrySpan);
 				const mergedAttrs = { ...scalarAttrs(attrs), ...endAttrs };
-				// P1B-4 durable 侧上下文归因：模型请求结束时发 provider_usage 口径的上下文快照（CTX 曲线数据源）
+				// P1B-4 durable 侧上下文归因（F01/F03）：经 normalizeUsage 统一口径——
+				// contextTokens = 全量（含缓存，占用口径）；inputTokens = 非缓存输入（增量口径）；与 CLI 侧字段名一致
 				if (options.name === "pi.ai.request") {
-					const usageInput = Number(mergedAttrs["usage.input"] ?? 0);
-					const usageOutput = Number(mergedAttrs["usage.output"] ?? 0);
-					const usageCacheRead = Number(mergedAttrs["usage.cache_read"] ?? 0);
-					if (usageInput + usageOutput > 0) {
+					const usageNorm = normalizeUsage({
+						input: mergedAttrs["usage.input"],
+						output: mergedAttrs["usage.output"],
+						cacheRead: mergedAttrs["usage.cache_read"],
+						cacheWrite: mergedAttrs["usage.cache_write"],
+						totalTokens: mergedAttrs["usage.total_tokens"],
+					});
+					if (usageNorm.contextTokens > 0) {
 						sink.contextSnapshot({
 							...spanIdentity,
 							epochMs: Date.now(),
@@ -108,11 +115,17 @@ export function createDurableTelemetryBridge({ sink, identity }) {
 							model: String(mergedAttrs.model ?? "unknown"),
 							source: "provider_usage",
 							scope: "post_response_context",
-							usedTokens: usageInput + usageOutput,
-							inputTokens: usageInput,
-							outputTokens: usageOutput,
-							cacheReadTokens: usageCacheRead,
+							usedTokens: usageNorm.contextTokens,
+							inputTokens: usageNorm.input,
+							outputTokens: usageNorm.output,
+							cacheReadTokens: usageNorm.cacheRead,
+							cacheWriteTokens: usageNorm.cacheWrite,
 						});
+						endAttrs.inputTokens = usageNorm.input;
+						endAttrs.outputTokens = usageNorm.output;
+						endAttrs.cacheReadTokens = usageNorm.cacheRead;
+						endAttrs.cacheWriteTokens = usageNorm.cacheWrite;
+						endAttrs.contextTokens = usageNorm.contextTokens;
 					}
 				}
 				handle.end(endStatus, mergedAttrs);

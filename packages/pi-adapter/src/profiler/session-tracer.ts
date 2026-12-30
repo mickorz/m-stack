@@ -5,7 +5,7 @@
 // - NFR-03 纪律：不逐 delta 记录，只记边界（首个 delta 记 TTFT 点事件）
 // - 会话 subscribe 事件为串行轮次，活跃 llm span 用单值状态即可（并行子 Agent 在宿主调度层各自独立 session）
 import type { TraceSink, SpanHandle, TraceIdentity, TraceAttrValue } from "@mickorz/trace-core";
-import { defaultClock, monotonicSpan } from "@mickorz/trace-core";
+import { defaultClock, monotonicSpan, normalizeUsage } from "@mickorz/trace-core";
 import type { InlineExtension } from "@earendil-works/pi-coding-agent";
 
 /** status 映射：不伪造成功（error/aborted/unknown 分别落档） */
@@ -99,28 +99,38 @@ export function createSessionTracer(sink: TraceSink, identity: TraceIdentity): S
 				const pending = currentLlm;
 				const am = event?.message?.assistantMessage ?? event?.message;
 				const usage = am?.usage;
+				// F01：统一口径——usedTokens/contextTokens = 全量（含缓存），inputTokens = 非缓存输入
+				const usageNorm = normalizeUsage(usage ?? undefined);
+				const hasUsage = usageNorm.contextTokens > 0;
 				const attrs: Record<string, TraceAttrValue> = {
 					...(am?.stopReason ? { stopReason: am.stopReason } : {}),
-					...(usage ? { inputTokens: usage.input, outputTokens: usage.output, totalTokens: usage.totalTokens, cacheReadTokens: usage.cacheRead ?? 0 } : {}),
+					...(hasUsage ? {
+						inputTokens: usageNorm.input,           // 非缓存输入（增量口径）
+						outputTokens: usageNorm.output,
+						cacheReadTokens: usageNorm.cacheRead,
+						cacheWriteTokens: usageNorm.cacheWrite,
+						contextTokens: usageNorm.contextTokens,  // 占用口径（含缓存）
+					} : {}),
 				};
 				if (pending) {
 					currentLlm = null;
 					pending.handle.end(statusFromStopReason(am?.stopReason), attrs);
 					// 上下文快照（provider_usage 口径，P1B-4 request 级 total）
-					if (usage) {
+					if (hasUsage) {
 						sink.contextSnapshot({
 							...identity,
 							epochMs: Date.now(),
 							relatedSpanId: pending.handle.spanId,
 							trigger: "after_model",
 							provider: "unknown",
-							model: String(usage.model ?? am?.model ?? "unknown"),
+							model: String(am?.model ?? "unknown"),
 							source: "provider_usage",
 							scope: "post_response_context",
-							usedTokens: usage.totalTokens,
-							inputTokens: usage.input,
-							outputTokens: usage.output,
-							cacheReadTokens: usage.cacheRead ?? 0,
+							usedTokens: usageNorm.contextTokens,
+							inputTokens: usageNorm.input,
+							outputTokens: usageNorm.output,
+							cacheReadTokens: usageNorm.cacheRead,
+							cacheWriteTokens: usageNorm.cacheWrite,
 						});
 					}
 				} else if (sink.mode !== "off") {
