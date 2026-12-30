@@ -7,6 +7,7 @@ import { TimelineView } from "./components/TimelineView.jsx";
 import { WaterfallAdapter } from "./components/WaterfallAdapter.jsx";
 import { ContextTrend } from "./components/ContextTrend.jsx";
 import { EventsTable } from "./components/EventsTable.jsx";
+import { AnalysisView } from "./components/AnalysisView.jsx";
 
 function useSnapshot(focusTraceId) {
 	const [snap, setSnap] = useState(null);
@@ -77,6 +78,26 @@ class ErrorBoundary extends React.Component {
 	}
 }
 
+function useAnalysis() {
+	const [analysis, setAnalysis] = useState(null);
+	useEffect(() => {
+		let alive = true;
+		const poll = async () => {
+			try {
+				const r = await fetch("/api/profiler/analysis");
+				if (alive && r.ok) setAnalysis(await r.json());
+			} catch { /* 断线容忍 */ }
+		};
+		poll();
+		const timer = setInterval(poll, 2000);
+		return () => {
+			alive = false;
+			clearInterval(timer);
+		};
+	}, []);
+	return analysis;
+}
+
 function App() {
 	const urlParams = new URLSearchParams(window.location.search);
 	const renderer = urlParams.get("renderer") ?? "light";
@@ -84,6 +105,7 @@ function App() {
 	const selectedTrace = urlParams.get("traceId") ?? "";
 	const snap = useSnapshot(selectedTrace || null);
 	const { events } = useIncrementalEvents();
+	const analysis = useAnalysis();
 	if (!snap) return <div className="tip">加载中…</div>;
 	// 选中对话后各视图按对话过滤；未选则显示全部
 	const filterByTrace = (list) => (selectedTrace ? list.filter((x) => x.traceId === selectedTrace) : list);
@@ -120,6 +142,8 @@ function App() {
 				: <TimelineView spans={focusedSpans} running={focusedRunning} />}
 			<h2>Context Trend</h2>
 			<ContextTrend snapshots={focusedCtx} />
+			<h2>归因分析（P2）</h2>
+			<AnalysisView analysis={analysis} />
 			<h2>Events（增量）</h2>
 			<EventsTable events={focusedEvents} />
 		</div>

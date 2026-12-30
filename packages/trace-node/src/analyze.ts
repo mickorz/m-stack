@@ -59,7 +59,7 @@ export function growthAttribution(events: TraceEvent[], spans: AssembledSpan[]):
 	// 工具结果字节（storedResultBytes 口径：span attrs.resultBytes）
 	for (const s of spans) {
 		if (s.kind === "tool.execute") {
-			bump(`tool.result:${String(s.attrs?.toolName ?? "unknown")}`, 1, Number(s.attrs?.resultBytes ?? 0), 0);
+			bump(`tool.result:${String(s.attrs?.toolName ?? s.attrs?.["tool.name"] ?? "unknown")}`, 1, Number(s.attrs?.resultBytes ?? 0), 0);
 		}
 	}
 	// 压缩释放（负贡献）：compaction span 结束前后最近 contextSnapshot 的 usedTokens 差（同 model 同 scope 才计）

@@ -92,8 +92,30 @@ export function createDurableTelemetryBridge({ sink, identity }) {
 		return (async () => {
 			try {
 				const result = await callback(telemetrySpan);
-				// 结束属性合并 callback 期间新增的 attributes（增量）
-				handle.end(endStatus, { ...scalarAttrs(attrs), ...endAttrs });
+				const mergedAttrs = { ...scalarAttrs(attrs), ...endAttrs };
+				// P1B-4 durable 侧上下文归因：模型请求结束时发 provider_usage 口径的上下文快照（CTX 曲线数据源）
+				if (options.name === "pi.ai.request") {
+					const usageInput = Number(mergedAttrs["usage.input"] ?? 0);
+					const usageOutput = Number(mergedAttrs["usage.output"] ?? 0);
+					const usageCacheRead = Number(mergedAttrs["usage.cache_read"] ?? 0);
+					if (usageInput + usageOutput > 0) {
+						sink.contextSnapshot({
+							...spanIdentity,
+							epochMs: Date.now(),
+							relatedSpanId: handle.spanId,
+							trigger: "after_model",
+							provider: String(mergedAttrs.provider ?? "unknown"),
+							model: String(mergedAttrs.model ?? "unknown"),
+							source: "provider_usage",
+							scope: "post_response_context",
+							usedTokens: usageInput + usageOutput,
+							inputTokens: usageInput,
+							outputTokens: usageOutput,
+							cacheReadTokens: usageCacheRead,
+						});
+					}
+				}
+				handle.end(endStatus, mergedAttrs);
 				return result;
 			} catch (err) {
 				handle.fail({ message: String(err?.message ?? err).slice(0, 512) }, endAttrs);
