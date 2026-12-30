@@ -16,18 +16,21 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { createAgentSession, SessionManager } from "@earendil-works/pi-coding-agent";
+import { createAgentSession, DefaultResourceLoader, SessionManager } from "@earendil-works/pi-coding-agent";
 import type { AgentSessionRunner, AgentRunOptions, AgentExecutionResult } from "@mickorz/workflow-core";
 import type { AgentUsage } from "@mickorz/workflow-core";
 import { ModelResolver } from "./model-resolver.js";
 import { resolveToolProfile } from "./tool-profiles.js";
 import { validateJsonSchema } from "@mickorz/workflow-core";
+import { buildTraceIdentity, createCliProfiler, type ProfilerOptions } from "./profiler/index.js";
 
 export interface PiAdapterOptions {
   /** 会话默认工作目录 */
   cwd?: string;
   /** 运行级默认模型 spec（"provider/modelId" 或裸 id；脚本级 model 优先） */
   defaultModel?: string;
+  /** Profiler 采集（缺省 off，零成本；timing/full-metadata 走 trace-node spool） */
+  profiler?: ProfilerOptions;
 }
 
 export class PiAgentAdapter implements AgentSessionRunner {
@@ -35,9 +38,12 @@ export class PiAgentAdapter implements AgentSessionRunner {
   private readonly defaultModel?: string;
   private readonly resolver = new ModelResolver();
 
+  private readonly profilerOptions?: ProfilerOptions;
+
   constructor(options: PiAdapterOptions = {}) {
     this.cwd = options.cwd ?? process.cwd();
     this.defaultModel = options.defaultModel;
+    this.profilerOptions = options.profiler;
   }
 
   async run(prompt: string, options: AgentRunOptions = {}): Promise<AgentExecutionResult> {
@@ -54,12 +60,24 @@ export class PiAgentAdapter implements AgentSessionRunner {
     const sessionId = randomUUID();
     options.onSessionCreated?.(sessionId);
 
+    // Profiler（缺省 off 零成本）：订阅桥 + 请求级 extension 双通道走同一 TraceSink
+    const profiler = this.profilerOptions && this.profilerOptions.mode !== "off"
+      ? createCliProfiler(this.profilerOptions, buildTraceIdentity(this.profilerOptions, options.invocationId, options.attempt, options.agentType, sessionId))
+      : null;
+    let resourceLoader: DefaultResourceLoader | undefined;
+    if (profiler) {
+      resourceLoader = new DefaultResourceLoader({ cwd: directory, agentDir: directory, noSkills: true, noPromptTemplates: true, noThemes: true, extensionFactories: [profiler.tracer.extension] });
+      await resourceLoader.reload();
+    }
+
     const { session } = await createAgentSession({
       cwd: directory,
       ...(model ? { model } : {}),
       tools,
       sessionManager: SessionManager.inMemory(directory),
+      ...(resourceLoader ? { resourceLoader } : {}),
     });
+    const unsubscribeProfiler = profiler ? session.subscribe(profiler.tracer.onSessionEvent) : null;
 
     // 4) 用量统计：assistant message_end 累加
     let input = 0;
@@ -102,12 +120,19 @@ export class PiAgentAdapter implements AgentSessionRunner {
         const value = parseStructuredOutput(text, options.label);
         // 完整 JSON Schema 校验（P1-06）：失败抛错（可恢复，由 runtime 重试）；不假成功
         validateJsonSchema(value, options.schema);
+        profiler?.close("ok");
         return { type: "structured", value, sessionId };
       }
+      profiler?.close("ok");
       return { type: "text", value: text, sessionId };
+    } catch (runError) {
+      const aborted = options.signal?.aborted === true;
+      profiler?.close(aborted ? "canceled" : "error");
+      throw runError;
     } finally {
       options.signal?.removeEventListener("abort", onAbort);
       unsubscribe();
+      unsubscribeProfiler?.();
       // 无论成功/失败/取消，都释放会话资源
       session.dispose();
     }

@@ -82,6 +82,7 @@ class BoundedQueueSink implements TraceSink {
 		this.enqueue({ ...buildStartEvent(identity, kind, spanId, parentSpanId, epochMs), sequence: ++this.sequence, attrs: spanAttrs });
 		const startMono = this.clock.nowMonotonicMs();
 		return {
+			spanId,
 			end: (status: SpanStatus = "ok", endAttrs?: Record<string, TraceAttrValue>) => {
 				const durationMs = Math.max(0, this.clock.nowMonotonicMs() - startMono);
 				this.emitEnd(identity, kind, spanId, parentSpanId, epochMs + durationMs, durationMs, status, endAttrs);

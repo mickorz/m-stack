@@ -5,6 +5,8 @@ import type { ContextSnapshot, SpanKind, SpanStatus, TraceAttrValue, TraceIdenti
 import { newEventId, newSpanId } from "./ids.js";
 
 export interface SpanHandle {
+	/** Span ID：点事件与快照关联用（relatedSpanId） */
+	readonly spanId: string;
 	/** 结束 Span：duration 由实现用单调钟计算；status 缺省 ok；中断/未知必须显式标记，不伪造成功 */
 	end(status?: SpanStatus, attrs?: Record<string, TraceAttrValue>): void;
 	/** 标记失败并结束（error 路径也必须关闭 Span，异常路径不遗留假成功） */
