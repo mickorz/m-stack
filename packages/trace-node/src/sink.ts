@@ -20,6 +20,7 @@ import {
 	type TraceIdentity,
 	type TraceSink,
 } from "@mickorz/trace-core";
+import { normalizeConfig } from "./config.js";
 import { BoundedQueue } from "./queue.js";
 import { JsonlSpool } from "./spool.js";
 import { FlushWorker } from "./worker.js";
@@ -203,7 +204,9 @@ export type ProfilerSink = TraceSink & {
 
 /** 工厂：off → no-op（零 Worker/文件/SSE 创建，NFR-11）；timing / full-metadata → 有界队列 Sink */
 export function createProfilerSink(options: CreateProfilerSinkOptions): ProfilerSink {
-	const { config, clock = defaultClock } = options;
+	// 配置规范化在工厂内统一完成：缺省/非法数值回退默认（fallbacks 记录在 normalizeConfig 返回值，此处采用即可）
+	const { config: rawConfig, clock = defaultClock } = options;
+	const { config } = normalizeConfig(rawConfig);
 	if (config.mode === "off") {
 		const noop = createNoopTraceSink();
 		return {

@@ -67,6 +67,8 @@ export interface QueryOptions {
 	agentId?: string;
 	kind?: string;
 	spanId?: string;
+	/** 对话/任务级过滤：traceId = conv-<会话号>（宿主 identity 派生） */
+	traceId?: string;
 }
 
 export interface QueryResult {
@@ -84,6 +86,7 @@ export function queryEvents(events: TraceEvent[], options: QueryOptions = {}): Q
 		if (options.agentId && e.agentId !== options.agentId) return false;
 		if (options.kind && e.kind !== options.kind) return false;
 		if (options.spanId && e.spanId !== options.spanId) return false;
+		if (options.traceId && e.traceId !== options.traceId) return false;
 		return true;
 	});
 	const slice = filtered.slice(after, after + limit);
@@ -166,11 +169,12 @@ export interface TraceSnapshot {
 }
 
 /** snapshot：原子一致视图 + cursor（5.6 /snapshot；NFR-07） */
-export function buildSnapshot(events: TraceEvent[]): TraceSnapshot {
-	const { spans, running, orphans } = assembleSpans(events);
-	const contextSnapshots = events.filter((e) => e.kind === "context.build");
+export function buildSnapshot(events: TraceEvent[], focusTraceId?: string): TraceSnapshot {
+	const focused = focusTraceId ? events.filter((e) => e.traceId === focusTraceId) : events;
+	const { spans, running, orphans } = assembleSpans(focused);
+	const contextSnapshots = focused.filter((e) => e.kind === "context.build");
 	const runsById = new Map<string, { traceId: string; sessionId: string; agentIds: Set<string>; invocations: Set<string>; spanCount: number; minEpochMs: number; maxEpochMs: number }>();
-	for (const e of events) {
+	for (const e of focused) {
 		const key = String(e.traceId);
 		const run = runsById.get(key) ?? {
 			traceId: key, sessionId: e.sessionId, agentIds: new Set<string>(), invocations: new Set<string>(), spanCount: 0,
@@ -188,10 +192,10 @@ export function buildSnapshot(events: TraceEvent[]): TraceSnapshot {
 		spanCount: r.spanCount, minEpochMs: r.minEpochMs, maxEpochMs: r.maxEpochMs, wallMs: r.maxEpochMs - r.minEpochMs,
 	}));
 	const counts: Record<string, number> = {};
-	for (const e of events) counts[`${e.kind}:${e.type}`] = (counts[`${e.kind}:${e.type}`] ?? 0) + 1;
+	for (const e of focused) counts[`${e.kind}:${e.type}`] = (counts[`${e.kind}:${e.type}`] ?? 0) + 1;
 	return {
-		cursor: events.length,
-		totalEvents: events.length,
+		cursor: focused.length,
+		totalEvents: focused.length,
 		runs,
 		spans,
 		running,

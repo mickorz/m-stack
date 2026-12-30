@@ -8,13 +8,13 @@ import { WaterfallAdapter } from "./components/WaterfallAdapter.jsx";
 import { ContextTrend } from "./components/ContextTrend.jsx";
 import { EventsTable } from "./components/EventsTable.jsx";
 
-function useSnapshot() {
+function useSnapshot(focusTraceId) {
 	const [snap, setSnap] = useState(null);
 	useEffect(() => {
 		let alive = true;
 		const poll = async () => {
 			try {
-				const r = await fetch("/api/snapshot");
+				const r = await fetch("/api/snapshot" + (focusTraceId ? `?traceId=${encodeURIComponent(focusTraceId)}` : ""));
 				if (alive && r.ok) setSnap(await r.json());
 			} catch { /* 断线容忍：下一轮重试 */ }
 		};
@@ -24,8 +24,29 @@ function useSnapshot() {
 			alive = false;
 			clearInterval(timer);
 		};
-	}, []);
+	}, [focusTraceId]);
 	return snap;
+}
+
+// 全量 runs（对话选择器数据源；不过滤）
+function useAllRuns() {
+	const [runs, setRuns] = useState([]);
+	useEffect(() => {
+		let alive = true;
+		const poll = async () => {
+			try {
+				const r = await fetch("/api/runs");
+				if (alive && r.ok) setRuns((await r.json()).runs ?? []);
+			} catch { /* 断线容忍 */ }
+		};
+		poll();
+		const timer = setInterval(poll, 2000);
+		return () => {
+			alive = false;
+			clearInterval(timer);
+		};
+	}, []);
+	return runs;
 }
 
 function useIncrementalEvents() {
@@ -66,15 +87,33 @@ class ErrorBoundary extends React.Component {
 }
 
 function App() {
-	const snap = useSnapshot();
+	const urlParams = new URLSearchParams(window.location.search);
+	const renderer = urlParams.get("renderer") ?? "light";
+	const [selectedTrace, setSelectedTrace] = useState(urlParams.get("traceId") ?? "");
+	const allRuns = useAllRuns();
+	const snap = useSnapshot(selectedTrace || null);
 	const { events } = useIncrementalEvents();
-	const renderer = new URLSearchParams(window.location.search).get("renderer") ?? "light";
 	if (!snap) return <div className="tip">加载中…</div>;
+	// 选中对话后各视图按对话过滤；未选则显示全部
+	const filterByTrace = (list) => (selectedTrace ? list.filter((x) => x.traceId === selectedTrace) : list);
+	const focusedSpans = filterByTrace(snap.spans);
+	const focusedRunning = filterByTrace(snap.running);
+	const focusedCtx = filterByTrace(snap.contextSnapshots);
+	const focusedEvents = filterByTrace(events);
 	return (
 		<div>
 			<h1>Agent Profiler DevTools</h1>
 			<div className="tip">
-				事件 {snap.totalEvents} · runs {snap.runs.length} · 区间 {snap.spans.length} · 运行中 {snap.running.length} · 孤儿 {snap.orphans}
+				<span style={{ marginRight: 12 }}>
+					对话：
+					<select value={selectedTrace} onChange={(e) => setSelectedTrace(e.target.value)} style={{ background: "#1a2130", color: "#d7dde6", border: "1px solid #2a3242", padding: "2px 6px" }}>
+						<option value="">（全部对话）</option>
+						{allRuns.map((r) => (
+							<option key={r.traceId} value={r.traceId}>{String(r.traceId).replace(/^conv-/, "会话 ")} · {r.spanCount} spans · {r.wallMs}ms</option>
+						))}
+					</select>
+				</span>
+				事件 {snap.totalEvents} · 区间 {snap.spans.length} · 运行中 {snap.running.length} · 孤儿 {snap.orphans}
 				{snap.partial && <span style={{ color: "#d6a53f" }}> · partial（badLines={snap.badLines}）</span>}
 			</div>
 			<h2>Runs</h2>
@@ -94,12 +133,12 @@ function App() {
 			<h2>Timeline</h2>
 			<div className="tip">渲染器：{renderer}（切换：URL 参数 renderer=light | waterfall）</div>
 			{renderer === "waterfall"
-				? <WaterfallAdapter spans={snap.spans} running={snap.running} />
-				: <TimelineView spans={snap.spans} running={snap.running} />}
+				? <WaterfallAdapter spans={focusedSpans} running={focusedRunning} />
+				: <TimelineView spans={focusedSpans} running={focusedRunning} />}
 			<h2>Context Trend</h2>
-			<ContextTrend snapshots={snap.contextSnapshots} />
+			<ContextTrend snapshots={focusedCtx} />
 			<h2>Events（增量）</h2>
-			<EventsTable events={events} />
+			<EventsTable events={focusedEvents} />
 		</div>
 	);
 }

@@ -150,3 +150,25 @@ test("tailSpool: 多文件新增分片自动纳入", async () => {
 	assert.equal(r.events.length, 1);
 	assert.equal(r.events[0].eventId, "b");
 });
+
+test("queryEvents: traceId 对话级过滤", () => {
+	const events = [
+		evt({ eventId: "a", traceId: "conv-1" }),
+		evt({ eventId: "b", traceId: "conv-2" }),
+		evt({ eventId: "c", traceId: "conv-1" }),
+	];
+	const r = queryEvents(events, { after: 0, limit: 10, traceId: "conv-1" });
+	assert.equal(r.total, 2);
+	assert.deepEqual(r.events.map((e) => e.eventId), ["a", "c"]);
+});
+
+test("buildSnapshot: focusTraceId 只聚合该对话", () => {
+	const events = [
+		evt({ eventId: "1", traceId: "conv-1", spanId: "s1", type: "start", kind: "session.run" }),
+		evt({ eventId: "2", traceId: "conv-2", spanId: "s2", type: "start", kind: "session.run" }),
+	];
+	const snap = buildSnapshot(events, "conv-1");
+	assert.equal(snap.totalEvents, 1);
+	assert.equal(snap.runs.length, 1);
+	assert.equal(snap.runs[0].traceId, "conv-1");
+});
