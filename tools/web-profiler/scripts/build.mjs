@@ -15,6 +15,7 @@ await build({
 	target: "es2022",
 	jsx: "automatic",
 	minify: true,
+	charset: "utf8",
 	logLevel: "info",
 });
 copyFileSync(join(here, "..", "client", "index.html"), join(here, "..", "dist", "index.html"));

@@ -1,18 +1,41 @@
-// AnalysisView：P2 归因分析视图（增长排行 / 压缩分析 / 异常规则 / attempt 序列）——数据走 props，可嵌入
-import React from "react";
+// AnalysisView：P2 归因分析视图（增长排行 delta/cumulative 切换 / 压缩分析 / 异常规则阈值编辑 / attempt 序列 / 来源点击下钻）——数据走 props，可嵌入
+import React, { useState } from "react";
 
-export function AnalysisView({ analysis }) {
+export function AnalysisView({ analysis, onRefresh }) {
+	const [growthMode, setGrowthMode] = useState("delta");
+	const [thresholds, setThresholds] = useState({ growthTokensAtLeast: 8192, usagePercentAtLeast: 80, consecutiveGrowthRounds: 3 });
+	const [drill, setDrill] = useState(null);
+
+	const refresh = (overrides) => {
+		const params = new URLSearchParams();
+		params.set("growthMode", overrides?.growthMode ?? growthMode);
+		params.set("rules", JSON.stringify(overrides?.thresholds ?? thresholds));
+		onRefresh?.(params);
+	};
+
+	const drillSource = async (sourceId) => {
+		const r = await fetch(`/api/profiler/drill?sourceId=${encodeURIComponent(sourceId)}`);
+		const d = await r.json();
+		setDrill(d);
+	};
+
 	if (!analysis) return <div className="tip">分析数据加载中…</div>;
 	const { growth, compaction, anomalies, snapshotDiff, attempts } = analysis;
 	return (
 		<div>
 			<h2>增长来源排行（CTX-05）</h2>
+			<div className="tip">
+				口径：
+				<button onClick={() => { setGrowthMode("delta"); refresh({ growthMode: "delta" }); }} style={{ background: growthMode === "delta" ? "#2a3242" : "transparent", color: "#d7dde6", border: "1px solid #2a3242", cursor: "pointer" }}>单次增量</button>
+				<button onClick={() => { setGrowthMode("cumulative"); refresh({ growthMode: "cumulative" }); }} style={{ background: growthMode === "cumulative" ? "#2a3242" : "transparent", color: "#d7dde6", border: "1px solid #2a3242", cursor: "pointer" }}>累计留存</button>
+				（点击来源行可下钻）
+			</div>
 			{growth && growth.length > 0 ? (
 				<table>
 					<thead><tr><th>来源</th><th>次数</th><th>字节</th><th>tokens（压缩释放为负）</th></tr></thead>
 					<tbody>
 						{growth.map((g) => (
-							<tr key={g.source}>
+							<tr key={g.source} style={{ cursor: g.source.startsWith("tool.result:") || g.source.startsWith("llm.") ? "pointer" : "default" }} onClick={() => drillSource(g.source.startsWith("tool.result:") ? g.source.replace("tool.result:", "") : g.source)}>
 								<td>{g.source}</td><td>{g.count}</td><td>{g.bytesSum}</td>
 								<td style={{ color: g.tokensSum < 0 ? "#7ec97e" : "#d7dde6" }}>{g.tokensSum}</td>
 							</tr>
@@ -20,6 +43,15 @@ export function AnalysisView({ analysis }) {
 					</tbody>
 				</table>
 			) : <div className="tip">暂无增长数据</div>}
+			{drill && (
+				<div style={{ border: "1px solid #3f7ad6", padding: 8, marginTop: 8 }}>
+					<div className="tip">下钻「{drill.sourceId}」：命中事件 {drill.events?.length ?? 0} 条 / span {drill.spans?.length ?? 0} 个（正文需经宿主鉴权接口按需读取）</div>
+					{(drill.spans ?? []).map((s) => (
+						<div key={s.spanId} className="tip">· [{s.kind}] {s.status} {s.durationMs ?? "…"}ms · attrs={JSON.stringify(s.attrs ?? {}).slice(0, 160)}</div>
+					))}
+					<button onClick={() => setDrill(null)} style={{ background: "transparent", color: "#8ab4f8", border: "none", cursor: "pointer" }}>收起</button>
+				</div>
+			)}
 
 			<h2>压缩分析（CMP-03/04）</h2>
 			{compaction && compaction.total > 0 ? (
@@ -30,7 +62,14 @@ export function AnalysisView({ analysis }) {
 				</div>
 			) : <div className="tip">暂无压缩事件</div>}
 
-			<h2>异常规则（CTX-08，阈值可调）</h2>
+			<h2>异常规则（CTX-08）</h2>
+			<div className="tip">
+				阈值：
+				<input type="number" value={thresholds.growthTokensAtLeast} onChange={(e) => setThresholds({ ...thresholds, growthTokensAtLeast: Number(e.target.value) })} style={{ width: 70, background: "#1a2130", color: "#d7dde6", border: "1px solid #2a3242" }} /> tokens 增长 /
+				<input type="number" value={thresholds.usagePercentAtLeast} onChange={(e) => setThresholds({ ...thresholds, usagePercentAtLeast: Number(e.target.value) })} style={{ width: 50, background: "#1a2130", color: "#d7dde6", border: "1px solid #2a3242" }} /> % 占用 /
+				连续 <input type="number" value={thresholds.consecutiveGrowthRounds} onChange={(e) => setThresholds({ ...thresholds, consecutiveGrowthRounds: Number(e.target.value) })} style={{ width: 40, background: "#1a2130", color: "#d7dde6", border: "1px solid #2a3242" }} /> 轮
+				<button onClick={() => refresh({ thresholds })} style={{ background: "#1a2130", color: "#8ab4f8", border: "1px solid #2a3242", cursor: "pointer", marginLeft: 8 }}>应用阈值</button>
+			</div>
 			{anomalies && anomalies.length > 0 ? (
 				<table>
 					<thead><tr><th>规则</th><th>详情</th><th>时间</th></tr></thead>

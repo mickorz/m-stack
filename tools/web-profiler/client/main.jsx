@@ -78,13 +78,14 @@ class ErrorBoundary extends React.Component {
 	}
 }
 
-function useAnalysis() {
+function useAnalysis(queryParams) {
 	const [analysis, setAnalysis] = useState(null);
 	useEffect(() => {
 		let alive = true;
 		const poll = async () => {
 			try {
-				const r = await fetch("/api/profiler/analysis");
+				const qs = queryParams ? `?${queryParams.toString()}` : "";
+				const r = await fetch(`/api/profiler/analysis${qs}`);
 				if (alive && r.ok) setAnalysis(await r.json());
 			} catch { /* 断线容忍 */ }
 		};
@@ -94,7 +95,7 @@ function useAnalysis() {
 			alive = false;
 			clearInterval(timer);
 		};
-	}, []);
+	}, [queryParams?.toString()]);
 	return analysis;
 }
 
@@ -105,7 +106,10 @@ function App() {
 	const selectedTrace = urlParams.get("traceId") ?? "";
 	const snap = useSnapshot(selectedTrace || null);
 	const { events } = useIncrementalEvents();
-	const analysis = useAnalysis();
+	const [analysisQuery, setAnalysisQuery] = useState(null);
+	const analysis = useAnalysis(analysisQuery);
+	// AnalysisView 的口径切换/阈值编辑通过 onRefresh 回调查询参数（react state 传递）
+	const handleAnalysisRefresh = (params) => setAnalysisQuery(params);
 	if (!snap) return <div className="tip">加载中…</div>;
 	// 选中对话后各视图按对话过滤；未选则显示全部
 	const filterByTrace = (list) => (selectedTrace ? list.filter((x) => x.traceId === selectedTrace) : list);
@@ -143,7 +147,7 @@ function App() {
 			<h2>Context Trend</h2>
 			<ContextTrend snapshots={focusedCtx} />
 			<h2>归因分析（P2）</h2>
-			<AnalysisView analysis={analysis} />
+			<AnalysisView analysis={analysis} onRefresh={handleAnalysisRefresh} />
 			<h2>Events（增量）</h2>
 			<EventsTable events={focusedEvents} />
 		</div>
