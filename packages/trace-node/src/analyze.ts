@@ -50,7 +50,7 @@ export interface GrowthSourceRow {
  * - compaction.release：压缩释放为负贡献（同 series 前后快照）。
  * 排序单一 tokens 单位（bytes 不与 tokens 相加，P1-1 修正）。
  */
-export function growthAttribution(events: TraceEvent[], spans: AssembledSpan[]): GrowthSourceRow[] {
+export function growthAttribution(events: TraceEvent[], spans: AssembledSpan[], mode: "delta" | "cumulative" = "delta"): GrowthSourceRow[] {
 	const rows = new Map<string, GrowthSourceRow>();
 	const bump = (source: string, count: number, bytes: number, tokens: number) => {
 		const row = rows.get(source) ?? { source, count: 0, bytesSum: 0, tokensSum: 0 };
@@ -62,13 +62,19 @@ export function growthAttribution(events: TraceEvent[], spans: AssembledSpan[]):
 
 	const llmEnds = events.filter((e) => e.kind === "llm.request" && e.type === "end").sort((a, b) => a.epochMs - b.epochMs);
 	const seriesPrev = new Map<string, number>();
+	const seriesLast = new Map<string, TraceEvent>();
+	const epochOf = (e: TraceEvent) => e.epochMs;
 	for (const e of llmEnds) {
 		const attrs = (e.attrs ?? {}) as Record<string, unknown>;
 		const input = Number(attrs.inputTokens ?? 0);
 		if (input <= 0) continue;
 		const series = [e.traceId ?? "", e.invocationId ?? e.agentId ?? "", String(attrs.model ?? "")].join("|");
 		const prevInput = seriesPrev.get(series);
-		if (prevInput != null) {
+		if (mode === "cumulative") {
+			// 累计留存口径：每序列只取最后一次请求的 input（当前上下文存量），一次计数
+			const last = seriesLast.get(series);
+			if (last === undefined || epochOf(e) >= epochOf(last)) seriesLast.set(series, e);
+		} else if (prevInput != null) {
 			const delta = input - prevInput;
 			if (delta > 0) bump("llm.input.growth", 1, 0, delta);
 		}
@@ -93,6 +99,13 @@ export function growthAttribution(events: TraceEvent[], spans: AssembledSpan[]):
 		}
 	}
 
+	if (mode === "cumulative") {
+		// 累计口径行：每序列最后一次 input 计入（当前上下文存量来源）
+		for (const [, last] of seriesLast) {
+			const input = Number((last.attrs ?? {})["inputTokens"] ?? 0);
+			if (input > 0) bump("llm.context.retained", 1, 0, input);
+		}
+	}
 	return [...rows.values()].sort((a, b) => b.tokensSum - a.tokensSum); // 单一 tokens 单位降序（P1-1）
 }
 
