@@ -44,18 +44,7 @@ export async function loadConversationTitles(baseUrl = "") {
 }
 
 /** 拉宿主会话列表：traceId(conv-<id>) → 会话标题（对话命名的业务语义来源） */
-export async function loadConversationTitles(baseUrl = "") {
-	try {
-		const r = await fetch(`${baseUrl}/api/conversations`);
-		const d = await r.json();
-		const items = Array.isArray(d) ? d : d.conversations ?? d.items ?? [];
-		const map = {};
-		for (const c of items) map[`conv-${c.id}`] = c.title;
-		return map;
-	} catch {
-		return {};
-	}
-}
+
 
 /** 从事件流构建原型 run 结构（单对话聚焦；多对话时每个 traceId 一个 run） */
 export function toPrototypeRuns(events, snapshot, titles = {}) {
@@ -115,8 +104,8 @@ function buildRun(traceId, evs) {
 		const epochs = [
 			...taskLlm.map((e) => e.epochMs),
 			...taskAttempt.map((e) => e.epochMs),
-		].filter(Number.isFinite);
-		const cardStart = epochs.length ? Math.min(...epochs) : start;
+		].filter(Number.isFinite).map((v) => Math.round(v / 1000));
+		const cardStart = epochs.length ? Math.min(...epochs) : Math.round(start / 1000);
 		const cardEnd = epochs.length ? Math.max(...epochs) : cardStart;
 		const modelTime = taskLlm.reduce((a, e) => a + Number(e.durationMs ?? 0), 0);
 		const toolFail = taskTools.filter((e) => e.status === "error").length;
@@ -131,13 +120,15 @@ function buildRun(traceId, evs) {
 			: taskLlm.slice(0, 1).map((e) => ({ epochMs: e.epochMs, attrs: { attempt: 1, outcome: "done" }, invocationId: taskKey, kind: "attempt" }));
 		for (const a of sessionSource) {
 			const n = Number(a.attrs?.attempt ?? 1);
+			const sStartSec = Math.round(a.epochMs / 1000);
+			const sDurSec = Math.round(Number(a.durationMs ?? 0) / 1000);
 			cardSessions.push({
 				id: `${taskKey}-${n}`,
 				card: taskKey,
 				role: n === 1 ? "首派" : `重派 / 返工（第 ${n} 次尝试）`,
-				start: a.epochMs,
-				end: a.epochMs + Number(a.durationMs ?? 0) * 1000 || a.epochMs,
-				wall: Math.round(Number(a.durationMs ?? 0)),
+				start: sStartSec,
+				end: sStartSec + Math.max(1, sDurSec),
+				wall: Math.max(1, sDurSec),
 				status: a.attrs?.outcome === "faulted" ? "被中断" : a.attrs?.outcome === "done" ? "结束" : undefined,
 				calls: null,
 				model: null,
