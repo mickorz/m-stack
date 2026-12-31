@@ -194,8 +194,9 @@ function buildRun(traceId, evs) {
 		toolCalls: toolSpans.length,
 		toolTime: null,
 		fail: toolFailTotal,
-		concurrency: null,
-		concurrencyNote: "并发分布暂未采集（phase span 时间窗推导为后续项）",
+		// 近似并发（真实可算）：卡片会话跨度之和 / 墙时（含重叠，注明口径——原型同款算法）
+		concurrency: Number((cards.reduce((a, c) => a + c.wall, 0) / wall).toFixed(2)) || 0,
+		concurrencyNote: "会话跨度之和 / 墙时（含重叠，近似口径）",
 		limit: "未提供",
 		peak: "未提供",
 		anRetry: 0,
