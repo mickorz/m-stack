@@ -29,8 +29,36 @@ export async function loadSnapshot(baseUrl = "") {
 	return r.json();
 }
 
+/** 拉宿主会话列表：traceId(conv-<id>) → 会话标题（对话命名的业务语义来源） */
+export async function loadConversationTitles(baseUrl = "") {
+	try {
+		const r = await fetch(`${baseUrl}/api/conversations`);
+		const d = await r.json();
+		const items = Array.isArray(d) ? d : d.conversations ?? d.items ?? [];
+		const map = {};
+		for (const c of items) map[`conv-${c.id}`] = c.title;
+		return map;
+	} catch {
+		return {};
+	}
+}
+
+/** 拉宿主会话列表：traceId(conv-<id>) → 会话标题（对话命名的业务语义来源） */
+export async function loadConversationTitles(baseUrl = "") {
+	try {
+		const r = await fetch(`${baseUrl}/api/conversations`);
+		const d = await r.json();
+		const items = Array.isArray(d) ? d : d.conversations ?? d.items ?? [];
+		const map = {};
+		for (const c of items) map[`conv-${c.id}`] = c.title;
+		return map;
+	} catch {
+		return {};
+	}
+}
+
 /** 从事件流构建原型 run 结构（单对话聚焦；多对话时每个 traceId 一个 run） */
-export function toPrototypeRuns(events, snapshot) {
+export function toPrototypeRuns(events, snapshot, titles = {}) {
 	const byTrace = new Map();
 	for (const e of events) {
 		const key = String(e.traceId ?? "assistant");
@@ -42,7 +70,11 @@ export function toPrototypeRuns(events, snapshot) {
 	}
 	// 按开始时间升序（run 序号）
 	runs.sort((a, b) => a.start - b.start);
-	runs.forEach((r, i) => (r.run = i + 1));
+	runs.forEach((r, i) => {
+		r.run = i + 1;
+		const convId = r.runId.startsWith("conv-") ? r.runId.slice(5) : null;
+		if (convId && titles[`conv-${convId}`]) r.title = titles[`conv-${convId}`];
+	});
 	return runs;
 }
 
