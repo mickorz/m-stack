@@ -1,0 +1,28 @@
+
+<header class="top"><div class="logo"><div class="mark"><span>M</span></div>M-Stack <span style="font-weight:450;color:#68758a">Profiler</span></div><div class="sep"></div><div class="top-breadcrumb">执行记录 <span> / </span><b>Skill 执行诊断</b></div><div class="top-actions"><span class="demo" id="dataMode">实时 Trace 数据</span><button id="exportBtn">导出数据</button></div></header>
+<div class="shell">
+<aside class="sidebar"><div class="side-head"><b>执行记录</b><span class="tag">2 次</span></div><div class="group-label">保山1230 / FGUI</div><div id="runList"></div><div class="side-footer"><b style="color:#47566a">当前数据</b><br>Profiler 实时采集 · data/traces<br>仅采集已记录的事件</div></aside>
+<main>
+<div class="run-header"><div><div class="sub" id="runMeta"></div><h1>FGUI 需求提取 <span class="muted" style="font-weight:400;font-size:15px">/ 保山1230</span></h1><div class="sub"><span class="mono" id="runId"></span><span id="runTime"></span></div></div><div class="run-controls"><span class="pill"><i class="status"></i>已结束</span></div></div>
+<div class="metrics" id="metrics"></div>
+<div id="diagnosis"></div>
+<section class="workspace"><nav class="nav"><button class="active" data-tab="trajectory">执行轨迹</button><button data-tab="scheduler">调度与并发</button><button data-tab="retry">失败与重试</button><button data-tab="context">上下文</button><span class="nav-note" id="navNote"></span></nav>
+<div class="content-grid">
+<div class="primary">
+<div id="trajectory" class="tab-pane">
+<div class="title-line"><span class="panel-title">Skill 执行时间轴</span><div class="toolbar"><button id="rootDetail">主 Agent</button><button id="zoomOut" title="缩小">−</button><button id="zoomIn" title="放大">＋</button><button id="resetZoom">适应</button></div></div>
+<div class="legend"><span><i class="dot" style="background:#5276e2"></i>首派</span><span><i class="dot" style="background:#9673d2"></i>重派 / 返工</span><span><i class="dot" style="background:#da951e"></i>主 Agent 等待</span><span><i class="dot" style="background:#d96258"></i>中断</span><span><i class="dot" style="background:#9aa6b5"></i>未提供精确时间</span></div>
+<div class="timeline-scroll" id="overviewScroll"><div id="overviewTimeline" class="timeline"></div></div>
+<div id="timelineNotice" class="overview"></div>
+<div class="event-header"><span class="panel-title">子 Agent / 业务卡片</span><span class="muted" id="cardCount"></span><input id="search" placeholder="搜索卡片 / 会话"><select id="filter"><option value="all">全部卡片</option><option value="retry">有重试/重派</option><option value="dispatch">多次派发</option><option value="failure">有工具失败</option></select><select id="sort"><option value="sum">累计耗时降序</option><option value="calls">模型次数降序</option><option value="retry">重试次数降序</option><option value="start">首派时间/卡名</option></select></div>
+<div class="cards-scroll"><table class="cards-table"><thead><tr><th>卡片 / 会话</th><th id="cardAxis">时间轴 / 累计跨度</th><th>累计</th><th>模型</th><th>派发</th><th>重试</th></tr></thead><tbody id="cards"></tbody></table></div>
+<div class="overview"><span>点击卡片查看聚合；展开后点击单个子会话查看详情。</span><span id="zoomLabel">阶段轴 100%</span></div>
+</div>
+<div id="scheduler" class="tab-pane hidden"><div class="chart-panel"><div class="section-heading"><h2>并发与调度</h2><span class="tag">报告统计</span></div><div class="summary-cards" id="schedulerStats"></div><div id="schedulerTimeline"></div><h3 class="section-mini">模型请求并发分布</h3><p class="muted" id="distNote"></p><div id="distribution"></div></div><div class="chart-panel" style="border-top:1px solid var(--line)"><div class="section-heading"><h2>主 Agent 等待记录</h2><span class="tag" id="waitNote"></span></div><div class="wide-table" id="waitTable"></div><h3 class="section-mini">派发波次</h3><div class="wide-table" id="waves"></div></div></div>
+<div id="retry" class="tab-pane hidden"><div class="chart-panel"><div class="section-heading"><h2>重试、重派与错误</h2></div><div class="summary-cards" id="retryStats"></div><div id="issues"></div></div><div class="chart-panel" style="border-top:1px solid var(--line)"><div class="section-heading"><h2>业务卡片返工排行</h2></div><div class="wide-table"><table><thead><tr><th>卡片</th><th>派发</th><th>analyze / refine 尝试</th><th>工具失败</th><th>说明</th></tr></thead><tbody id="retryRows"></tbody></table></div></div></div>
+<div id="context" class="tab-pane hidden"><div class="chart-panel"><div class="section-heading"><h2>上下文占用监控</h2><span class="tag">暂无快照</span></div><div class="context-empty"><div class="empty-icon">⌁</div><b>当前报告没有 Token 时间序列</b><p>选择子 Agent 可查看已记录的调用次数、模型耗时和最长请求。接入实际 Profiler 的 contextSnapshot 后，此处按 Agent 独立显示输入、输出、缓存及压缩事件。</p></div><div class="wide-table"><table><thead><tr><th>卡片</th><th>模型调用</th><th>模型累计</th><th>Token 使用</th></tr></thead><tbody id="contextRows"></tbody></table></div></div></div>
+</div>
+<aside class="detail" style="padding:0"><div id="detailHead" class="detail-head"></div><div class="detail-tabs"><button class="active" data-detail="summary">概览</button><button data-detail="sessions">子会话</button><button data-detail="raw">记录数据</button></div><div class="detail-body" id="detailBody"></div></aside>
+</div></section>
+<div class="footer"><span id="source"></span><span>报告重建视图 · Prototype v3</span></div>
+</main></div>
